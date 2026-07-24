@@ -1,16 +1,19 @@
 from flask_sqlalchemy import SQLAlchemy
 import json
+from sqlalchemy import event
+from sqlalchemy.engine import Engine
 
 db = SQLAlchemy()
 
 class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(), unique=True, nullable=False)
-    password = db.Column(db.String(), nullable=False)
+    password = db.Column(db.String(), nullable=True)
     data = db.Column(db.String(), nullable=False, default="{}")
     display_name = db.Column(db.String(), nullable=False)
     avatar = db.Column(db.String(), nullable=True)
     isadmin = db.Column(db.Boolean(), nullable=False, default=False)
+    isbot = db.Column(db.Boolean(), nullable=False, default=False)
 
 class Branch(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -76,7 +79,6 @@ class Report(db.Model):
 class PicnicReport(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     picnic_id = db.Column(db.Integer, nullable=False)
-    # Nullable so rows written before these columns existed still load.
     author = db.Column(db.Integer(), nullable=True)
     created_at = db.Column(db.Integer(), nullable=True)
 
@@ -87,6 +89,11 @@ class Reaction(db.Model):
     emoji = db.Column(db.String(), nullable=False)
     author = db.Column(db.Integer(), nullable=False)
 
+class Bot(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    owner = db.Column(db.Integer, nullable=False)
+    token = db.Column(db.String(), nullable=False)
+    user = db.Column(db.Integer, nullable=False)
 
 def reset_online_status():
     changed = False

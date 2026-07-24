@@ -32,7 +32,8 @@ def picnic_of_message(message_id):
 
 @app.route("/api/comment/list", methods=["POST"])
 def list_comments():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     message_id = request.json.get("message")
@@ -56,7 +57,7 @@ def list_comments():
     has_more = len(comments) > limit
     comments = comments[:limit]
 
-    viewer = session["user"]["id"]
+    viewer = uid
     return jsonify({
         "comments": [comment_summary(c, viewer) for c in comments],
         "has_more": has_more,
@@ -64,7 +65,8 @@ def list_comments():
 
 @app.route("/api/comment/get", methods=["POST"])
 def get_comment():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     id = request.json.get("id")
@@ -75,11 +77,12 @@ def get_comment():
     if comment is None:
         return jsonify("Not Found"), 404
 
-    return jsonify(comment_summary(comment, session["user"]["id"])), 200
+    return jsonify(comment_summary(comment, uid)), 200
 
 @app.route("/api/comment/create", methods=["POST"])
 def create_comment():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     message_id = request.json.get("message")
@@ -94,9 +97,9 @@ def create_comment():
         return jsonify("Message has not found"), 404
     elif picnic.comments is None:
         return jsonify("Comments are disabled"), 403
-    elif session["user"]["id"] in (picnic.bans or []):
+    elif uid in (picnic.bans or []):
         return jsonify("You are banned"), 403
-    elif session["user"]["id"] not in (picnic.members or []):
+    elif uid not in (picnic.members or []):
         return jsonify("You need to be member to send comments"), 403
 
     if answer_to is not None:
@@ -109,7 +112,7 @@ def create_comment():
         answer_to=answer_to,
         likes=[],
         created_at=int(time.time()),
-        author=session["user"]["id"],
+        author=uid,
         picnic=picnic.id,
         message=message_id,
     )
@@ -119,11 +122,12 @@ def create_comment():
     for member_id in (picnic.members or []):
         socketio.emit("new_comment", comment_summary(comment, member_id), to=member_id)
 
-    return jsonify(comment_summary(comment, session["user"]["id"])), 200
+    return jsonify(comment_summary(comment, uid)), 200
 
 @app.route("/api/comment/edit", methods=["POST"])
 def edit_comment():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     id = request.json.get("id")
@@ -134,7 +138,7 @@ def edit_comment():
     comment = Comment.query.filter_by(id=id).first()
     if comment is None:
         return jsonify("Not Found"), 404
-    elif comment.author != session["user"]["id"]:
+    elif comment.author != uid:
         return jsonify("Forbidden"), 403
 
     comment.content = str(content)
@@ -145,11 +149,12 @@ def edit_comment():
     for member_id in (picnic.members or []) if picnic else []:
         socketio.emit("update_comment", comment_summary(comment, member_id), to=member_id)
 
-    return jsonify(comment_summary(comment, session["user"]["id"])), 200
+    return jsonify(comment_summary(comment, uid)), 200
 
 @app.route("/api/comment/delete", methods=["POST"])
 def delete_comment():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     id = request.json.get("id")
@@ -162,8 +167,8 @@ def delete_comment():
 
     picnic = Picnic.query.filter_by(id=comment.picnic).first()
     # The author can delete their own; a picnic admin can delete anyone's.
-    is_admin = picnic is not None and session["user"]["id"] in (picnic.admins or [])
-    if session["user"]["id"] != comment.author and not is_admin:
+    is_admin = picnic is not None and uid in (picnic.admins or [])
+    if uid != comment.author and not is_admin:
         return jsonify("Forbidden"), 403
 
     comment_id = comment.id
@@ -179,7 +184,8 @@ def delete_comment():
 
 @app.route("/api/comment/like", methods=["POST"])
 def like_comment():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     type = request.json.get("type")
@@ -191,7 +197,7 @@ def like_comment():
     if comment is None:
         return jsonify("Not Found"), 404
 
-    uid = session["user"]["id"]
+    uid = uid
     likes = list(comment.likes or [])
 
     if type == 1:

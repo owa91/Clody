@@ -28,24 +28,25 @@ def message_summary(message):
         "data": message_data(message),
     }
 
-def user_branches(session):
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+def user_branches(uid):
+    user = User.query.filter_by(id=uid).first()
     return load_data(user).get("branches") or []
 
 @app.route("/api/bm/list", methods=["POST"])
 def list_messages():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     branch = request.json.get("branch")
     before_id = request.json.get("before_id")
     limit = min(int(request.json.get("limit") or 30), 100)
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+    user = User.query.filter_by(id=uid).first()
 
     if branch is None:
         return jsonify("Bad Request"), 400
 
-    if branch not in user_branches(session) and not user.isadmin:
+    if branch not in user_branches(uid) and not user.isadmin:
         return jsonify("Forbidden"), 403
 
     query = BMessage.query.filter_by(branch=branch)
@@ -64,7 +65,8 @@ def list_messages():
 
 @app.route("/api/bm/get", methods=["POST"])
 def get_message():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     id = request.json.get("id")
@@ -73,19 +75,20 @@ def get_message():
         return jsonify("Bad Request"), 400
 
     message = BMessage.query.filter_by(id=id).first()
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+    user = User.query.filter_by(id=uid).first()
 
     if message is None:
         return jsonify("Not Found"), 404
 
-    if message.branch not in user_branches(session) and not user.isadmin:
+    if message.branch not in user_branches(uid) and not user.isadmin:
         return jsonify("Forbidden"), 403
 
     return jsonify(message_summary(message)), 200
 
 @app.route("/api/bm/create", methods=["POST"])
 def create_message():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     branch = request.json.get("branch")
@@ -96,9 +99,9 @@ def create_message():
     if branch is None or content is None or len(cdn) > 10 or len(content) > 5000:
         return jsonify("Bad Request"), 400
 
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+    user = User.query.filter_by(id=uid).first()
 
-    if branch not in user_branches(session):
+    if branch not in user_branches(uid):
         return jsonify("Forbidden"), 403
 
     if answer_to is not None:
@@ -113,7 +116,7 @@ def create_message():
     branch_row = Branch.query.filter_by(id=branch).first()
 
     if branch_row.owner == 0:
-        return jsonify("Forbitten"), 403
+        return jsonify("Forbidden"), 403
 
     message = BMessage(content=content, branch=branch, cdn=cdn, created_at=int(time.time()), author=user.id, data=json.dumps(data))
 
@@ -127,7 +130,8 @@ def create_message():
 
 @app.route("/api/bm/mark_read", methods=["POST"])
 def mark_read():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     id = request.json.get("id")
@@ -135,7 +139,7 @@ def mark_read():
         return jsonify("Bad Request"), 400
 
     message = BMessage.query.filter_by(id=id).first()
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+    user = User.query.filter_by(id=uid).first()
 
     if message is None:
         return jsonify("Not Found"), 404
@@ -154,7 +158,8 @@ def mark_read():
 
 @app.route("/api/bm/edit", methods=["POST"])
 def edit_message():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     id = request.json.get("id")
@@ -167,7 +172,7 @@ def edit_message():
 
     if message is None:
         return jsonify("Not Found"), 404
-    elif message.author != session["user"]["id"]:
+    elif message.author != uid:
         return jsonify("Forbidden"), 403
 
     message.content = new_content
@@ -183,7 +188,8 @@ def edit_message():
 
 @app.route("/api/bm/delete", methods=["POST"])
 def delete_message():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     id = request.json.get("id")
@@ -195,7 +201,7 @@ def delete_message():
 
     if message is None:
         return jsonify("Not Found"), 404
-    elif message.author != session["user"]["id"]:
+    elif message.author != uid:
         return jsonify("Forbidden"), 403
 
     branch = Branch.query.filter_by(id=message.branch).first()

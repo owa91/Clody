@@ -61,14 +61,15 @@ def describe_device(user_agent):
 
 @app.route("/api/verification/set_email", methods=["POST"])
 def set_email():
-    if not check_session(session, allow_unverified=True):
+    uid = check_session(session, allow_unverified=True, allow_bots=False)
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     email = (request.json.get("email") or "").strip().lower()
     if not email or not EMAIL_RE.match(email) or len(email) > 254:
         return jsonify("Bad Request"), 400
 
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+    user = User.query.filter_by(id=uid).first()
     data = load_data(user)
 
     if data.get("email"):
@@ -101,19 +102,20 @@ def set_email():
 
 @app.route("/api/verification", methods=["POST"])
 def confirm_email():
-    if not check_session(session, allow_unverified=True):
+    uid = check_session(session, allow_unverified=True, allow_bots=False)
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     code = request.json.get("code")
     if code is None:
         return jsonify("Bad Request"), 400
 
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+    user = User.query.filter_by(id=uid).first()
     data = load_data(user)
     entry = email_codes.get(user.id)
 
     if entry is None:
-        return jsonify("Forbitten"), 403
+        return jsonify("Forbidden"), 403
     elif not entry_valid(entry):
         del email_codes[user.id]
         return jsonify("Time is up"), 403
@@ -147,6 +149,9 @@ def send_login_code():
     user = User.query.filter_by(username=username).first()
 
     if user is None or not check_password_hash(user.password, password):
+        return jsonify("Incorrect username or password"), 403
+
+    if user.isbot:
         return jsonify("Incorrect username or password"), 403
 
     data = load_data(user)
@@ -255,39 +260,62 @@ def register():
     return jsonify("Success"), 200
 
 @socketio.on("connect")
-def connect():
-    if session.get("user") is None:
-        raise ConnectionRefusedError("Not Authorized")
+def connect(data):
+    id = None
 
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+    if data is None:
+        if session.get("user") is None:
+            raise ConnectionRefusedError("Not Authorized")
 
-    if user is None:
-        raise ConnectionRefusedError("Not Authorized")
+        user = User.query.filter_by(id=session["user"]["id"]).first()
 
-    data = load_data(user)
+        if user is None:
+            raise ConnectionRefusedError("Not Authorized")
 
-    if data.get("online"):
-        raise ConnectionRefusedError("You are online")
-    elif data.get("logout_devices_at") is not None and data.get("logout_devices_at") >= session["user"]["login_at"]:
-        raise ConnectionRefusedError("Logged out of all sessions")
-    elif data.get("warns") is None:
-        data["warns"] = []
+        data = load_data(user)
 
-    if data.get("email") is None:
-        emit("verification_required")
-        return
+        if data.get("online"):
+            raise ConnectionRefusedError("You are online")
+        elif data.get("logout_devices_at") is not None and data.get("logout_devices_at") >= session["user"]["login_at"]:
+            raise ConnectionRefusedError("Logged out of all sessions")
+        elif data.get("warns") is None:
+            data["warns"] = []
 
-    if len(data["warns"]) > 5:
-        emit("banned", data["warns"])
-        return
+        if data.get("email") is None:
+            emit("verification_required")
+            return
 
-    data["online"] = True
+        if len(data["warns"]) > 5:
+            emit("banned", data["warns"])
+            return
 
-    user.data = json.dumps(data)
-    db.session.commit()
+        data["online"] = True
+
+        user.data = json.dumps(data)
+        db.session.commit()
+
+        id = user.id
+    else:
+        id = data.get('id')
+        token = data.get("token")
+
+        if token is None or id is None:
+            return ConnectionRefusedError("Bad Request")
+
+        bot = Bot.query.filter_by(user=id).first()
+        if bot is None:
+            return ConnectionRefusedError("Incorrect UID")
+        elif not check_password_hash(bot.token, token):
+            return ConnectionRefusedError("Incorrect token. If you forget a token, you can regenerate it")
+
+        data = load_data(User.query.filter_by(id=id).first().data)
+        data["online"] = True
+
+        User.query.filter_by(id=id).first().data = json.dumps(data)
+        db.session.commit()
 
     emit("success")
-    join_room(user.id)
+    join_room(id)
 
 @socketio.on("disconnect")
 def disconnect():
@@ -310,10 +338,6 @@ def disconnect():
 def get_version():
     return os.getenv("VERSION")
 
-# What the cookie is worth, without failing. /app/ asks this before deciding
-# where to send someone: the session cookie is HttpOnly, so the client cannot
-# read it and has to be told. Always 200 — "not signed in" is an answer, not an
-# error, and a 4xx here would show up as a failed request on every cold load.
 @app.route("/api/session")
 def session_state():
     anonymous = {"authenticated": False, "verified": False}
@@ -332,8 +356,13 @@ def session_state():
 
     return jsonify({
         "authenticated": True,
-        # False for accounts that predate email verification: they hold a valid
-        # cookie but every other route stays closed to them.
         "verified": data.get("email") is not None,
         "username": user.username,
     }), 200
+
+@app.route("/api")
+def api_request():
+    if not check_session(session):
+        return jsonify("Not Authorized"), 400
+
+    return jsonify("Success"), 200

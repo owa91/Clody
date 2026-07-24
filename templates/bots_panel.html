@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Боты · Clody</title>
+<link rel="icon" href="/app/favicon.ico" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #08080a;
+    --panel: #0e0e12;
+    --elevated: #16161c;
+    --raised: #1f1f27;
+    --accent: #7c3aed;
+    --accent-hover: #8b4ff5;
+    --purple-100: #efe6ff;
+    --purple-300: #c4a3f5;
+    --purple-500-rgb: 124, 58, 237;
+    --purple-400-rgb: 157, 92, 240;
+    --text: #ededef;
+    --muted: #8e909a;
+    --danger: #ff6b8a;
+    --danger-rgb: 255, 107, 138;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.12);
+    --glass: rgba(10, 9, 14, 0.6);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(1100px 500px at 80% -10%, rgba(var(--purple-500-rgb), 0.14), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a { color: var(--purple-300); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  .shell {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 34px 20px 80px;
+  }
+
+  /* ---- header ---- */
+  .top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+
+  .mark {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    background: var(--accent);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 12px rgba(var(--purple-500-rgb), 0.4);
+  }
+  .mark svg { width: 21px; height: 21px; }
+
+  .top h1 {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+  }
+  .top .back { margin-left: auto; font-size: 13.5px; font-weight: 600; }
+
+  .lead {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.6;
+    margin: 0 0 26px;
+    max-width: 60ch;
+  }
+
+  /* ---- toolbar ---- */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .toolbar h2 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    border: 1px solid var(--border);
+    background: var(--glass);
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    color: var(--text);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    padding: 9px 15px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease, transform 140ms cubic-bezier(0.2, 1.2, 0.4, 1);
+  }
+  .btn:hover { background: rgba(255, 255, 255, 0.06); transform: translateY(-1px); }
+  .btn:active { transform: translateY(0) scale(0.97); }
+  .btn svg { width: 16px; height: 16px; }
+
+  .btn-primary {
+    background: var(--accent);
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 1px 3px rgba(var(--purple-500-rgb), 0.3);
+  }
+  .btn-primary:hover { background: var(--accent-hover); }
+
+  .btn-danger { color: var(--danger); border-color: rgba(var(--danger-rgb), 0.28); }
+  .btn-danger:hover { background: rgba(var(--danger-rgb), 0.1); border-color: rgba(var(--danger-rgb), 0.45); }
+
+  .btn-sm { padding: 6px 11px; font-size: 12.5px; border-radius: 8px; }
+
+  /* ---- bot cards ---- */
+  .list { display: flex; flex-direction: column; gap: 10px; }
+
+  .bot {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 15px 16px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--panel);
+    animation: rise 260ms cubic-bezier(0.2, 1.05, 0.35, 1) both;
+  }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .bot-avatar {
+    width: 46px;
+    height: 46px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-weight: 700;
+    font-size: 18px;
+    overflow: hidden;
+  }
+  .bot-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+  .bot-body { flex: 1; min-width: 0; }
+
+  .bot-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15.5px;
+    font-weight: 700;
+  }
+  .bot-badge {
+    flex-shrink: 0;
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: rgba(var(--purple-500-rgb), 0.22);
+    color: var(--purple-300);
+    text-transform: uppercase;
+  }
+  .bot-handle { font-size: 13px; color: var(--muted); margin-top: 1px; }
+  .bot-desc {
+    margin: 8px 0 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .bot-desc.empty { color: var(--muted); font-style: italic; }
+
+  .bot-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+  }
+
+  /* ---- states ---- */
+  .state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+  }
+  .state svg { width: 46px; height: 46px; opacity: 0.5; margin-bottom: 14px; }
+  .state p { margin: 0 0 6px; font-size: 15px; }
+  .state small { font-size: 13px; }
+
+  .spinner {
+    width: 26px;
+    height: 26px;
+    margin: 60px auto;
+    border: 3px solid rgba(var(--purple-400-rgb), 0.22);
+    border-top-color: var(--purple-300);
+    border-radius: 50%;
+    animation: spin 700ms linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ---- connect hint ---- */
+  .hint {
+    margin-top: 30px;
+    padding: 16px 18px;
+    border: 1px solid var(--border);
+    border-left: 2px solid var(--accent);
+    border-radius: 12px;
+    background: rgba(var(--purple-500-rgb), 0.06);
+  }
+  .hint h3 { margin: 0 0 8px; font-size: 13.5px; font-weight: 700; }
+  .hint p { margin: 0 0 10px; font-size: 13px; line-height: 1.6; color: var(--muted); }
+  .hint code, .code {
+    font-family: 'SF Mono', 'Cascadia Code', Consolas, monospace;
+    font-size: 12.5px;
+    background: var(--elevated);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2px 7px;
+    color: var(--purple-100);
+    word-break: break-all;
+  }
+
+  /* ---- modal ---- */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 4, 9, 0.62);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 100;
+    animation: fade 180ms ease;
+  }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+  .modal {
+    width: 100%;
+    max-width: 420px;
+    background: var(--elevated);
+    border: 1px solid var(--border-strong);
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+    animation: pop 260ms cubic-bezier(0.2, 1.05, 0.35, 1);
+  }
+  @keyframes pop { from { opacity: 0; transform: translateY(14px) scale(0.965); } to { opacity: 1; transform: none; } }
+
+  .modal h3 { margin: 0 0 4px; font-size: 18px; font-weight: 700; }
+  .modal .sub { margin: 0 0 18px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+  .modal label { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 6px; }
+  .modal input, .modal textarea {
+    width: 100%;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 13px;
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    outline: none;
+    margin-bottom: 14px;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+  .modal textarea { resize: vertical; min-height: 76px; line-height: 1.5; }
+  .modal input:focus, .modal textarea:focus {
+    border-color: rgba(var(--purple-400-rgb), 0.6);
+    box-shadow: 0 0 0 3px rgba(var(--purple-500-rgb), 0.25);
+  }
+  .modal .field-hint { margin: -8px 0 14px; font-size: 12px; color: var(--muted); }
+
+  .token-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 13px;
+    margin-bottom: 14px;
+  }
+  .token-box code { flex: 1; background: none; border: none; padding: 0; font-size: 13px; }
+
+  .warn {
+    font-size: 12.5px;
+    color: var(--danger);
+    background: rgba(var(--danger-rgb), 0.1);
+    border: 1px solid rgba(var(--danger-rgb), 0.28);
+    border-radius: 8px;
+    padding: 9px 11px;
+    margin-bottom: 14px;
+    line-height: 1.45;
+  }
+
+  .modal-error {
+    font-size: 13px;
+    color: var(--danger);
+    margin-bottom: 12px;
+  }
+
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 26px;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--raised);
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 600;
+    padding: 10px 18px;
+    border-radius: 999px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms ease, transform 200ms cubic-bezier(0.2, 1.2, 0.4, 1);
+    z-index: 200;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+  <div class="shell">
+    <div class="top">
+      <div class="mark">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M4 12c0-4.418 3.582-8 8-8s8 3.582 8 8-3.582 8-8 8c-1.05 0-2.052-.202-2.97-.57L4 20l1.204-4.51A7.96 7.96 0 0 1 4 12Z" fill="currentColor" />
+        </svg>
+      </div>
+      <h1>Боты</h1>
+      <a class="back" href="/app/">← В Clody</a>
+    </div>
+    <p class="lead">
+      Бот — это отдельный аккаунт, которым управляет ваша программа. Создайте бота, получите
+      токен и подключайте его через заголовок авторизации.
+    </p>
+
+    <div class="toolbar">
+      <h2>Ваши боты</h2>
+      <button class="btn btn-primary" id="createBtn">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+        Создать бота
+      </button>
+    </div>
+
+    <div id="content">
+      <div class="spinner"></div>
+    </div>
+
+    <div class="hint">
+      <h3>Как подключить бота</h3>
+      <p>Передавайте токен в каждом запросе от имени бота:</p>
+      <div class="code">Authorization: Bearer &lt;token&gt;</div>
+    </div>
+  </div>
+
+  <div id="modalRoot"></div>
+  <div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // Same contract as blueprints/bots.py. If a route's method differs there,
+  // the matching action below just surfaces the server's error.
+  const API = {
+    list:       () => req('GET',  '/api/bots/get'),
+    detail:     (id) => req('POST', '/api/bot/get', { id }),
+    create:     (name) => req('POST', '/api/bot/create', { name }),
+    edit:       (id, display_name, description) =>
+                  req('POST', '/api/bot/edit', { id, display_name, description }),
+    getUser:    (id) => req('POST', '/api/users/get', { id }),
+  };
+
+  const content = document.getElementById('content');
+  const modalRoot = document.getElementById('modalRoot');
+  const toastEl = document.getElementById('toast');
+
+  async function req(method, url, body) {
+    const opts = { method, headers: {}, credentials: 'same-origin' };
+    if (body !== undefined) {
+      opts.headers['Content-Type'] = 'application/json';
+      opts.body = JSON.stringify(body);
+    }
+    const res = await fetch(url, opts);
+    let data = null;
+    try { data = await res.json(); } catch { /* empty body */ }
+    if (!res.ok) {
+      const msg = typeof data === 'string' ? data : 'Ошибка сервера';
+      const err = new Error(msg);
+      err.status = res.status;
+      throw err;
+    }
+    return data;
+  }
+
+  // ---- helpers ----
+
+  function colorFor(str) {
+    let h = 0;
+    for (let i = 0; i < (str || '?').length; i++) h = (h * 31 + str.charCodeAt(i)) % 360;
+    return `hsl(${h} 52% 46%)`;
+  }
+  function initial(name) {
+    return (name || '?').trim().charAt(0).toUpperCase() || '?';
+  }
+
+  let toastTimer;
+  function toast(text) {
+    toastEl.textContent = text;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); toast('Скопировано'); }
+    catch { toast('Не удалось скопировать'); }
+  }
+
+  function el(tag, props = {}, ...children) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === 'class') node.className = v;
+      else if (k === 'onClick') node.addEventListener('click', v);
+      else if (k === 'html') node.innerHTML = v;
+      else node.setAttribute(k, v);
+    }
+    for (const c of children) {
+      if (c == null) continue;
+      node.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+    }
+    return node;
+  }
+
+  // ---- data loading ----
+  // /api/bots/get may return bare ids (current backend) or full objects. Handle
+  // both; enrich ids through /api/users/get, which already exposes name/avatar.
+
+  async function loadBots() {
+    const raw = await API.list();
+    const rows = Array.isArray(raw) ? raw : [];
+    return Promise.all(rows.map(async (row) => {
+      const isObj = row && typeof row === 'object';
+      const bot = isObj
+        ? { id: row.id, user: row.user, display_name: row.display_name,
+            username: row.username, avatar: row.avatar, description: row.description }
+        : { id: row };
+      if (bot.user == null || bot.display_name == null) {
+        try {
+          const d = await API.detail(bot.id);
+          if (bot.user == null) bot.user = d.user;
+          if (d.display_name) bot.display_name = d.display_name;
+          if (d.username) bot.username = d.username;
+          if (d.description != null) bot.description = d.description;
+        } catch { /* detail may be unavailable; fall back below */ }
+      }
+      if (bot.user != null && (bot.display_name == null || bot.avatar == null)) {
+        try {
+          const u = await API.getUser(bot.id != null ? { id: bot.user } : bot.user);
+          bot.display_name = bot.display_name || u.display_name || u.username;
+          bot.username = bot.username || u.username;
+          bot.avatar = bot.avatar || u.avatar;
+          if (bot.description == null) bot.description = u.description || '';
+        } catch { /* ignore */ }
+      }
+      return bot;
+    }));
+  }
+
+  // ---- render ----
+
+  function botCard(bot) {
+    const name = bot.display_name || `Бот #${bot.id}`;
+    const avatar = bot.avatar
+      ? el('div', { class: 'bot-avatar' }, el('img', { src: `/cdn/avatar/${bot.avatar}`, alt: '' }))
+      : (() => { const a = el('div', { class: 'bot-avatar' }, initial(name)); a.style.background = colorFor(name); return a; })();
+
+    const desc = (bot.description || '').trim();
+
+    return el('div', { class: 'bot' },
+      avatar,
+      el('div', { class: 'bot-body' },
+        el('div', { class: 'bot-name' }, name, el('span', { class: 'bot-badge' }, 'BOT')),
+        el('div', { class: 'bot-handle' }, bot.username ? '@' + bot.username : `id ${bot.id}`),
+        el('p', { class: 'bot-desc' + (desc ? '' : ' empty') }, desc || 'Без описания'),
+        el('div', { class: 'bot-actions' },
+          el('button', { class: 'btn btn-sm', onClick: () => showToken(bot) }, 'Токен'),
+          el('button', { class: 'btn btn-sm', onClick: () => editBot(bot) }, 'Изменить'),
+        ),
+      ),
+    );
+  }
+
+  function render(bots) {
+    content.innerHTML = '';
+    if (!bots.length) {
+      content.appendChild(el('div', { class: 'state' },
+        el('div', { html: '<svg viewBox="0 0 24 24" fill="none"><rect x="4" y="7" width="16" height="12" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="M12 7V4M9 12h.01M15 12h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>' }),
+        el('p', {}, 'Ботов пока нет'),
+        el('small', {}, 'Создайте первого — он появится здесь.'),
+      ));
+      return;
+    }
+    const list = el('div', { class: 'list' });
+    bots.forEach((b) => list.appendChild(botCard(b)));
+    content.appendChild(list);
+  }
+
+  async function refresh() {
+    content.innerHTML = '<div class="spinner"></div>';
+    try {
+      render(await loadBots());
+    } catch (err) {
+      if (err.status === 400 || err.status === 401) {
+        content.innerHTML = '';
+        content.appendChild(el('div', { class: 'state' },
+          el('p', {}, 'Войдите, чтобы управлять ботами'),
+          el('small', {}, el('a', { href: '/app/login' }, 'Перейти ко входу')),
+        ));
+      } else {
+        content.innerHTML = '';
+        content.appendChild(el('div', { class: 'state' }, el('p', {}, err.message || 'Не удалось загрузить')));
+      }
+    }
+  }
+
+  // ---- modals ----
+
+  function closeModal() { modalRoot.innerHTML = ''; }
+
+  function openModal(node) {
+    const overlay = el('div', { class: 'overlay', onClick: (e) => { if (e.target === overlay) closeModal(); } }, node);
+    document.addEventListener('keydown', function esc(e) {
+      if (e.key === 'Escape') { closeModal(); document.removeEventListener('keydown', esc); }
+    });
+    modalRoot.innerHTML = '';
+    modalRoot.appendChild(overlay);
+  }
+
+  function createBot() {
+    const input = el('input', { type: 'text', placeholder: 'my_cool_bot', maxlength: '32' });
+    const errBox = el('div', { class: 'modal-error' });
+    errBox.style.display = 'none';
+    const submit = el('button', { class: 'btn btn-primary' }, 'Создать');
+
+    async function go() {
+      const name = input.value.trim();
+      errBox.style.display = 'none';
+      if (!name) { input.focus(); return; }
+      submit.disabled = true;
+      submit.textContent = 'Создаём…';
+      try {
+        const res = await API.create(name);
+        closeModal();
+        await refresh();
+        // Token is shown once, on creation.
+        tokenModal(res && res.token, name, true);
+      } catch (err) {
+        errBox.textContent = err.message || 'Не удалось создать';
+        errBox.style.display = 'block';
+        submit.disabled = false;
+        submit.textContent = 'Создать';
+      }
+    }
+
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+    submit.addEventListener('click', go);
+
+    openModal(el('div', { class: 'modal' },
+      el('h3', {}, 'Новый бот'),
+      el('p', { class: 'sub' }, 'Имя должно быть уникальным. Изменить его потом нельзя.'),
+      el('label', {}, 'Имя пользователя'),
+      input,
+      el('p', { class: 'field-hint' }, 'Должно содержать «bot» — например, weather_bot.'),
+      errBox,
+      el('div', { class: 'modal-actions' },
+        el('button', { class: 'btn', onClick: closeModal }, 'Отмена'),
+        submit,
+      ),
+    ));
+    setTimeout(() => input.focus(), 50);
+  }
+
+  function tokenModal(token, name, fresh) {
+    const code = el('code', {}, token || '—');
+    openModal(el('div', { class: 'modal' },
+      el('h3', {}, 'Токен бота'),
+      el('p', { class: 'sub' }, name ? `Ключ доступа для «${name}».` : 'Ключ доступа бота.'),
+      fresh ? el('div', { class: 'warn' }, 'Сохраните токен сейчас. Относитесь к нему как к паролю: кто им владеет — управляет ботом.') : null,
+      el('div', { class: 'token-box' },
+        code,
+        el('button', { class: 'btn btn-sm', onClick: () => copy(token || '') }, 'Копировать'),
+      ),
+      el('div', { class: 'modal-actions' },
+        el('button', { class: 'btn btn-primary', onClick: closeModal }, 'Готово'),
+      ),
+    ));
+  }
+
+  async function showToken(bot) {
+    try {
+      const d = await API.detail(bot.id);
+      tokenModal(d && d.token, bot.display_name || `Бот #${bot.id}`, false);
+    } catch (err) {
+      toast(err.message || 'Не удалось получить токен');
+    }
+  }
+
+  function editBot(bot) {
+    const nameInput = el('input', { type: 'text', maxlength: '64' });
+    nameInput.value = bot.display_name || '';
+    const descInput = el('textarea', { maxlength: '300', placeholder: 'Чем занимается бот…' });
+    descInput.value = bot.description || '';
+    const errBox = el('div', { class: 'modal-error' });
+    errBox.style.display = 'none';
+    const submit = el('button', { class: 'btn btn-primary' }, 'Сохранить');
+
+    async function go() {
+      const dn = nameInput.value.trim();
+      errBox.style.display = 'none';
+      if (!dn) { nameInput.focus(); return; }
+      submit.disabled = true;
+      submit.textContent = 'Сохраняем…';
+      try {
+        await API.edit(bot.id, dn, descInput.value.trim());
+        closeModal();
+        toast('Сохранено');
+        await refresh();
+      } catch (err) {
+        errBox.textContent = err.message || 'Не удалось сохранить';
+        errBox.style.display = 'block';
+        submit.disabled = false;
+        submit.textContent = 'Сохранить';
+      }
+    }
+    submit.addEventListener('click', go);
+
+    openModal(el('div', { class: 'modal' },
+      el('h3', {}, 'Изменить бота'),
+      el('p', { class: 'sub' }, bot.username ? '@' + bot.username : `id ${bot.id}`),
+      el('label', {}, 'Отображаемое имя'),
+      nameInput,
+      el('label', {}, 'Описание'),
+      descInput,
+      errBox,
+      el('div', { class: 'modal-actions' },
+        el('button', { class: 'btn', onClick: closeModal }, 'Отмена'),
+        submit,
+      ),
+    ));
+    setTimeout(() => nameInput.focus(), 50);
+  }
+
+  document.getElementById('createBtn').addEventListener('click', createBot);
+  refresh();
+})();
+</script>
+</body>
+</html>

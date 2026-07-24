@@ -1,5 +1,5 @@
 import time
-
+from werkzeug.security import check_password_hash
 from flask_socketio import SocketIO
 from db import *
 import json
@@ -19,7 +19,23 @@ def load_data(user):
     except (TypeError, ValueError):
         return {}
 
-def check_session(session, allow_unverified=False):
+def check_session(session, allow_unverified=False, header_authorization: str=None, allow_bots=True):
+    if header_authorization and allow_bots:
+        # пример использования: {"Authorization": "<id пользователя> <пробел> <token>"}
+        if len(header_authorization.split()) != 2:
+            return False
+
+        id = int(header_authorization.split()[0])
+        token = header_authorization.split()[1]
+
+        bot = Bot.query.filter_by(user=id).first()
+        if bot is None:
+            return False
+        elif not check_password_hash(bot.token, token):
+            return False
+        else:
+            return id
+
     if session.get("user") is None:
         return False
 
@@ -36,7 +52,7 @@ def check_session(session, allow_unverified=False):
     if not allow_unverified and data.get("email") is None:
         return False
 
-    return True
+    return session["user"]["id"]
 
 def is_anonymous(user_id):
     user = User.query.filter_by(id=user_id).first()

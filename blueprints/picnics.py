@@ -31,10 +31,11 @@ def set_user_picnics(user, picnics):
 
 @app.route("/api/picnics/get")
 def get_picnics():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+    user = User.query.filter_by(id=uid).first()
     data = load_data(user)
 
     if data.get("picnics") is None:
@@ -46,10 +47,11 @@ def get_picnics():
 
 @app.route("/api/picnics/overview")
 def picnics_overview():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+    user = User.query.filter_by(id=uid).first()
     ids = [p for p in (load_data(user).get("picnics") or []) if p is not None]
 
     result = []
@@ -66,7 +68,8 @@ def picnics_overview():
 
 @app.route("/api/picnic/get", methods=["POST"])
 def get_info_picnic():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     id = request.json.get("id")
@@ -77,11 +80,12 @@ def get_info_picnic():
     if picnic is None:
         return jsonify("Not Found"), 404
 
-    return jsonify(picnic_summary(picnic, session["user"]["id"])), 200
+    return jsonify(picnic_summary(picnic, uid)), 200
 
 @app.route("/@/<link>")
 def relink(link):
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     picnic = Picnic.query.filter_by(link=link).first()
@@ -92,7 +96,8 @@ def relink(link):
 
 @app.route("/api/picnic/search", methods=["POST"])
 def search_picnic():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     name = request.json.get("name")
@@ -105,11 +110,12 @@ def search_picnic():
 
     picnics = [p for p in Picnic.query.all() if needle in (p.name or "").lower()][:50]
 
-    return jsonify([picnic_summary(p, session["user"]["id"]) for p in picnics]), 200
+    return jsonify([picnic_summary(p, uid) for p in picnics]), 200
 
 @app.route("/api/picnic/create", methods=["POST"])
 def create_picnic():
-    if not check_session(session):
+    uid = check_session(session, allow_bots=False)
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     name = request.json.get("name")
@@ -134,7 +140,7 @@ def create_picnic():
     if link is not None and len(link) > 30:
         return jsonify("Link is too long"), 403
 
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+    user = User.query.filter_by(id=uid).first()
     data = load_data(user)
 
     if len(data.get("warns") or []) > 2:
@@ -164,7 +170,8 @@ def create_picnic():
 
 @app.route("/api/picnic/edit", methods=["POST"])
 def edit_picnic():
-    if not check_session(session):
+    uid = check_session(session, allow_bots=False)
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     id = request.json.get("id")
@@ -184,7 +191,7 @@ def edit_picnic():
     picnic = Picnic.query.filter_by(id=id).first()
     if picnic is None:
         return jsonify("Not Found"), 404
-    elif picnic.owner != session["user"]["id"]:
+    elif picnic.owner != uid:
         return jsonify("Forbidden"), 403
 
     name = name.strip()
@@ -221,11 +228,12 @@ def edit_picnic():
     for member_id in (picnic.members or []):
         socketio.emit("update_picnic", picnic_summary(picnic, member_id), to=member_id)
 
-    return jsonify(picnic_summary(picnic, session["user"]["id"])), 200
+    return jsonify(picnic_summary(picnic, uid)), 200
 
 @app.route("/api/picnic/ban", methods=["POST"])
 def ban_user():
-    if not check_session(session):
+    uid = check_session(session, allow_bots=False)
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     id = request.json.get("id")
@@ -237,7 +245,7 @@ def ban_user():
     picnic = Picnic.query.filter_by(id=id).first()
     if picnic is None:
         return jsonify("Not Found"), 404
-    elif session["user"]["id"] not in (picnic.admins or []):
+    elif uid not in (picnic.admins or []):
         return jsonify("Forbidden"), 403
     elif ban_id == picnic.owner:
         return jsonify("Can't ban the owner"), 403
@@ -266,7 +274,8 @@ def ban_user():
 
 @app.route("/api/picnic/manage", methods=["POST"])
 def manage_picnic():
-    if not check_session(session):
+    uid = check_session(session, allow_bots=False)
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     id = request.json.get("id")
@@ -276,7 +285,7 @@ def manage_picnic():
     picnic = Picnic.query.filter_by(id=id).first()
     if picnic is None:
         return jsonify("Not Found"), 404
-    elif session["user"]["id"] not in (picnic.admins or []):
+    elif uid not in (picnic.admins or []):
         return jsonify("Forbidden"), 403
 
     return jsonify({
@@ -288,7 +297,8 @@ def manage_picnic():
 
 @app.route("/api/picnic/unban", methods=["POST"])
 def unban_user():
-    if not check_session(session):
+    uid = check_session(session, allow_bots=False)
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     id = request.json.get("id")
@@ -300,7 +310,7 @@ def unban_user():
     picnic = Picnic.query.filter_by(id=id).first()
     if picnic is None:
         return jsonify("Not Found"), 404
-    elif session["user"]["id"] not in (picnic.admins or []):
+    elif uid not in (picnic.admins or []):
         return jsonify("Forbidden"), 403
     elif unban_id not in (picnic.bans or []):
         return jsonify("That is not banned"), 404
@@ -312,7 +322,8 @@ def unban_user():
 
 @app.route("/api/picnic/join", methods=["POST"])
 def join_picnic():
-    if not check_session(session):
+    uid = check_session(session, allow_bots=False)
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     id = request.json.get("id")
@@ -322,12 +333,12 @@ def join_picnic():
     picnic = Picnic.query.filter_by(id=id).first()
     if picnic is None:
         return jsonify("Not Found"), 404
-    elif session["user"]["id"] in (picnic.bans or []):
+    elif uid in (picnic.bans or []):
         return jsonify("You are banned"), 403
-    elif session["user"]["id"] in (picnic.members or []):
+    elif uid in (picnic.members or []):
         return jsonify("You are member"), 403
 
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+    user = User.query.filter_by(id=uid).first()
 
     picnic.members = (picnic.members or []) + [user.id]
     set_user_picnics(user, user_picnics(user) + [picnic.id])
@@ -340,7 +351,8 @@ def join_picnic():
 
 @app.route("/api/picnic/leave", methods=["POST"])
 def leave_picnic():
-    if not check_session(session):
+    uid = check_session(session, allow_bots=False)
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     id = request.json.get("id")
@@ -350,12 +362,12 @@ def leave_picnic():
     picnic = Picnic.query.filter_by(id=id).first()
     if picnic is None:
         return jsonify("Not Found"), 404
-    elif session["user"]["id"] not in (picnic.members or []):
+    elif uid not in (picnic.members or []):
         return jsonify("Bad Request"), 400
-    elif picnic.owner == session["user"]["id"]:
+    elif picnic.owner == uid:
         return jsonify("You are owner"), 400
 
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+    user = User.query.filter_by(id=uid).first()
 
     picnic.members = [m for m in picnic.members if m != user.id]
     picnic.admins = [a for a in (picnic.admins or []) if a != user.id]
@@ -367,7 +379,8 @@ def leave_picnic():
 
 @app.route("/api/picnic/delete", methods=["POST"])
 def delete_picnic():
-    if not check_session(session):
+    uid = check_session(session, allow_bots=False)
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     id = request.json.get("id")
@@ -377,7 +390,7 @@ def delete_picnic():
     picnic = Picnic.query.filter_by(id=id).first()
     if picnic is None:
         return jsonify("Not Found"), 404
-    elif picnic.owner != session["user"]["id"]:
+    elif picnic.owner != uid:
         return jsonify("Forbidden"), 403
 
     members = list(picnic.members or [])
@@ -399,7 +412,8 @@ def delete_picnic():
 
 @app.route("/api/picnic/comments", methods=["POST"])
 def get_comments():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     id = request.json.get("id")
@@ -409,14 +423,15 @@ def get_comments():
     picnic = Picnic.query.filter_by(id=id).first()
     if picnic is None:
         return jsonify("Not Found"), 404
-    elif session["user"]["id"] in (picnic.bans or []):
+    elif uid in (picnic.bans or []):
         return jsonify("Forbidden"), 403
 
     return jsonify(picnic.comments), 200
 
 @app.route("/api/picnic/set_original", methods=["POST"])
 def original():
-    if not check_session(session):
+    uid = check_session(session, allow_bots=False)
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     id = request.json.get("id")
@@ -424,7 +439,7 @@ def original():
     if id is None:
         return jsonify("Bad Request"), 400
 
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+    user = User.query.filter_by(id=uid).first()
     if user is None or not user.isadmin:
         return jsonify("Forbidden"), 403
 

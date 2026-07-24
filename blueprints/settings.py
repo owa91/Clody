@@ -10,10 +10,11 @@ app = Blueprint("settings", "settings")
 
 @app.route("/api/settings/get")
 def get_settings():
-    if not check_session(session):
+    uid = check_session(session, allow_bots=False)
+    if not uid:
         return jsonify("Not Authorized"), 400
 
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+    user = User.query.filter_by(id=uid).first()
     data = load_data(user)
 
     return jsonify({
@@ -39,14 +40,15 @@ def clean_color(value):
 
 @app.route("/api/settings/set", methods=["POST"])
 def set_settings():
-    if not check_session(session):
+    uid = check_session(session, allow_bots=False)
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     body = request.json or {}
     settings = body.get("settings")
     display_name = body.get("display_name")
 
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+    user = User.query.filter_by(id=uid).first()
     data = load_data(user)
 
     if settings is not None:
@@ -79,10 +81,11 @@ def set_settings():
 
 @app.route("/api/settings/logout_all_devices", methods=["POST"])
 def logout_devices():
-    if not check_session(session):
+    uid = check_session(session, allow_bots=False)
+    if not uid:
         return jsonify("Not Authorized"), 400
 
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+    user = User.query.filter_by(id=uid).first()
 
     data = load_data(user)
     data["logout_devices_at"] = int(time.time())
@@ -90,7 +93,7 @@ def logout_devices():
 
     db.session.commit()
 
-    socketio.emit("logout", to=session["user"]["id"])
+    socketio.emit("logout", to=uid)
 
     return jsonify("Success"), 200
 

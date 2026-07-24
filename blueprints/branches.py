@@ -18,7 +18,8 @@ def branch_summary(branch):
 
 @app.route("/api/branch/get", methods=["POST"])
 def get_branch():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     id = request.json.get("id")
@@ -26,7 +27,7 @@ def get_branch():
     if id is None:
         return jsonify("Bad Request"), 400
 
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+    user = User.query.filter_by(id=uid).first()
     data = load_data(user)
 
     if id not in (data.get("branches") or []):
@@ -41,10 +42,11 @@ def get_branch():
 
 @app.route("/api/branches/get")
 def get_branches():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+    user = User.query.filter_by(id=uid).first()
     data = load_data(user)
 
     if data.get("branches") is None:
@@ -56,10 +58,11 @@ def get_branches():
 
 @app.route("/api/branches/overview")
 def branches_overview():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+    user = User.query.filter_by(id=uid).first()
     ids = [b for b in (load_data(user).get("branches") or []) if b is not None]
 
     result = []
@@ -76,7 +79,8 @@ def branches_overview():
 
 @app.route("/api/branch/create", methods=["POST"])
 def create_branch():
-    if not check_session(session):
+    uid = check_session(session, allow_bots=False)
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     members = request.json.get("members")
@@ -86,11 +90,13 @@ def create_branch():
     if members is None or ispm is None:
         return jsonify("Bad Request"), 400
 
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+    user = User.query.filter_by(id=uid).first()
     user_data = load_data(user)
     user_friends = user_data.get("friends") or []
 
     for member_id in members:
+        if Bot.query.filter_by(user=member_id).filter is not None and ispm: continue
+
         if member_id not in user_friends:
             return jsonify("Anybody isn't friend"), 403
         elif User.query.filter_by(id=member_id).first() is None:
@@ -118,7 +124,8 @@ def create_branch():
 
 @app.route("/api/branch/rename", methods=["POST"])
 def rename_branch():
-    if not check_session(session):
+    uid = check_session(session, allow_bots=False)
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     id = request.json.get("id")
@@ -131,7 +138,7 @@ def rename_branch():
 
     if branch is None:
         return jsonify("Not Found"), 404
-    if session["user"]["id"] not in (branch.members or []):
+    if uid not in (branch.members or []):
         return jsonify("Forbidden"), 403
 
     branch.name = name or None
@@ -144,7 +151,8 @@ def rename_branch():
 
 @app.route("/api/branch/add_member", methods=["POST"])
 def add_member():
-    if not check_session(session):
+    uid = check_session(session, allow_bots=False)
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     member_id = request.json.get("member")
@@ -159,10 +167,10 @@ def add_member():
     if member is None or branch is None:
         return jsonify("Not Found"), 404
 
-    if session["user"]["id"] not in (branch.members or []):
+    if uid not in (branch.members or []):
         return jsonify("Forbidden"), 403
 
-    user_data = load_data(User.query.filter_by(id=session["user"]["id"]).first())
+    user_data = load_data(User.query.filter_by(id=uid).first())
 
     if member_id not in (user_data.get("friends") or []):
         return jsonify("This isn't your friend"), 403
@@ -189,7 +197,8 @@ def add_member():
 
 @app.route("/api/branch/kick", methods=["POST"])
 def kick_member():
-    if not check_session(session):
+    uid = check_session(session, allow_bots=False)
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     member_id = request.json.get("member")
@@ -204,7 +213,7 @@ def kick_member():
     if member is None or branch is None:
         return jsonify("Not Found"), 404
 
-    if branch.owner != session["user"]["id"]:
+    if branch.owner != uid:
         return jsonify("Forbidden"), 403
 
     if member.id == branch.owner:
@@ -231,7 +240,8 @@ def kick_member():
 
 @app.route("/api/branch/leave", methods=["POST"])
 def leave_branch():
-    if not check_session(session):
+    uid = check_session(session, allow_bots=False)
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     id = request.json.get("id")
@@ -240,14 +250,14 @@ def leave_branch():
         return jsonify("Bad Request"), 400
 
     branch = Branch.query.filter_by(id=id).first()
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+    user = User.query.filter_by(id=uid).first()
 
     if branch is None:
         return jsonify("Not Found"), 404
     elif branch.owner == user.id:
         return jsonify("You are owner"), 400
     elif branch.owner == 0:
-        return jsonify("Forbitten"), 403
+        return jsonify("Forbidden"), 403
 
     members = [m for m in (branch.members or []) if m != user.id]
     branch.members = members

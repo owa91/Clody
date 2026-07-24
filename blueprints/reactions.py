@@ -46,7 +46,8 @@ def broadcast(event, payload, members):
 
 @app.route("/api/reactions/get", methods=["POST"])
 def get_reactions():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     ispicnic = bool(request.json.get("is_picnic"))
@@ -63,7 +64,7 @@ def get_reactions():
         return jsonify("Bad Request"), 400
 
     ids = [int(i) for i in ids]
-    viewer = session["user"]["id"]
+    viewer = uid
 
     # Access is per-container, and a page can only ever come from one, so
     # checking the first message covers the batch.
@@ -86,7 +87,8 @@ def get_reactions():
 
 @app.route("/api/reaction/create", methods=["POST"])
 def create_reaction():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     ispicnic = bool(request.json.get("is_picnic"))
@@ -98,7 +100,7 @@ def create_reaction():
     elif char not in emoji_lib.EMOJI_DATA:
         return jsonify("This isn't emoji"), 400
 
-    viewer = session["user"]["id"]
+    viewer = uid
     message, members = resolve_target(id, ispicnic, viewer)
 
     if message is None:
@@ -128,10 +130,11 @@ def create_reaction():
 
 @app.route("/api/reaction/delete", methods=["POST"])
 def delete_reaction():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
-    viewer = session["user"]["id"]
+    viewer = uid
     id = request.json.get("id")
 
     if id is not None:

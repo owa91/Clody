@@ -285,7 +285,8 @@ def reject_call(data):
 
 @app.route("/api/calls/get", methods=["POST"])
 def get_calls():
-    if not check_session(session):
+    uid = check_session(session, allow_bots=False)
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     id = request.json.get("id")
@@ -293,21 +294,23 @@ def get_calls():
         return jsonify("Bad Request"), 400
 
     branch = Branch.query.filter_by(id=id).first()
-    if branch is None or session["user"]["id"] not in (branch.members or []):
+    if branch is None or uid not in (branch.members or []):
         return jsonify("Forbidden"), 403
 
     return jsonify(calls.get(id)), 200
 
 @app.route("/api/calls/servers")
 def get_servers():
-    if not check_session(session):
+    uid = check_session(session, allow_bots=False)
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     return jsonify(servers), 200
 
 @app.route("/api/calls/token", methods=["POST"])
 def call_token():
-    if not check_session(session):
+    uid = check_session(session, allow_bots=False)
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     id = request.json.get("id")
@@ -315,8 +318,8 @@ def call_token():
         return jsonify("Bad Request"), 400
 
     branch = Branch.query.filter_by(id=id).first()
-    if branch is None or session["user"]["id"] not in branch.members:
+    if branch is None or uid not in branch.members:
         return jsonify("Forbidden"), 403
 
-    token = make_token(session["user"]["id"], id)
+    token = make_token(uid, id)
     return jsonify({"token": token}), 200

@@ -12,7 +12,8 @@ MAX_FILES_PER_MESSAGE = 10
 
 @app.post("/api/cdn/benches/gif")
 def attach_bench_gif():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     id_bench = request.json.get("id_bench")
@@ -20,7 +21,7 @@ def attach_bench_gif():
     if id_bench is None or not url:
         return jsonify("Bad Request"), 400
 
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+    user = User.query.filter_by(id=uid).first()
     if id_bench not in (load_data(user).get("branches") or []):
         return jsonify("Forbidden"), 403
 
@@ -48,7 +49,8 @@ def attach_bench_gif():
 
 @app.post("/api/cdn/benches/upload")
 def upload_bench_file():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     if "file" not in request.files:
@@ -69,7 +71,7 @@ def upload_bench_file():
 
     id_bench = int(id_bench)
 
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+    user = User.query.filter_by(id=uid).first()
 
     if id_bench not in (load_data(user).get("branches") or []):
         return jsonify("Forbidden"), 403
@@ -86,7 +88,8 @@ def upload_bench_file():
 
 @app.post("/api/cdn/picnics/upload")
 def upload_picnic_file():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     if "file" not in request.files:
@@ -111,7 +114,7 @@ def upload_picnic_file():
 
     if picnic is None:
         return jsonify("Not Found"), 404
-    elif session["user"]["id"] not in (picnic.admins or []):
+    elif uid not in (picnic.admins or []):
         return jsonify("Forbidden"), 403
 
     _, file_extension = os.path.splitext(file.filename)
@@ -126,7 +129,8 @@ def upload_picnic_file():
 
 @app.post("/api/cdn/avatars/upload")
 def upload_avatar():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     if "file" not in request.files:
@@ -153,7 +157,7 @@ def upload_avatar():
 
     file.save(os.path.join("cdn/avatars", filename))
 
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+    user = User.query.filter_by(id=uid).first()
     user.avatar = filename
     db.session.commit()
 
@@ -161,7 +165,8 @@ def upload_avatar():
 
 @app.post("/api/cdn/picnics/avatars/upload")
 def upload_picnic_avatar():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     if "file" not in request.files:
@@ -183,7 +188,7 @@ def upload_picnic_avatar():
     picnic = Picnic.query.filter_by(id=int(id_picnic)).first()
     if picnic is None:
         return jsonify("Not Found"), 404
-    elif picnic.owner != session["user"]["id"]:
+    elif picnic.owner != uid:
         return jsonify("Forbidden"), 403
 
     _, file_extension = os.path.splitext(file.filename)
@@ -203,10 +208,11 @@ def upload_picnic_avatar():
 
 @app.get("/cdn/benches/<int:bench>/<filename>")
 def get_file_bench(filename, bench):
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+    user = User.query.filter_by(id=uid).first()
 
     if bench not in (load_data(user).get("branches") or []):
         return abort(403)
@@ -222,7 +228,8 @@ def get_file_bench(filename, bench):
 
 @app.get("/cdn/picnics/<int:picnic>/<filename>")
 def get_file_picnic(filename, picnic):
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     if Picnic.query.filter_by(id=picnic).first() is None:
@@ -239,7 +246,8 @@ def get_file_picnic(filename, picnic):
 
 @app.get("/cdn/avatar/<filename>")
 def get_avatar(filename):
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     try:

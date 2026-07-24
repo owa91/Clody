@@ -8,10 +8,11 @@ requests = {}
 
 @app.route("/api/friends/get")
 def friends_get():
-    if not check_session(session):
+    uid = check_session(session, allow_bots=False)
+    if not uid:
         return jsonify("Not Authorized"), 400
 
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+    user = User.query.filter_by(id=uid).first()
     data = load_data(user)
 
     friends = data.get("friends") or []
@@ -25,7 +26,8 @@ def friends_get():
 
 @app.route("/api/friends/send_request", methods=["POST"])
 def send_request():
-    if not check_session(session):
+    uid = check_session(session, allow_bots=False)
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     to = request.json.get("to")
@@ -33,12 +35,15 @@ def send_request():
         return jsonify("Bad Request"), 400
 
     to_user = User.query.filter_by(username=to).first()
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+    user = User.query.filter_by(id=uid).first()
 
     if to_user is None:
         return jsonify("User hasn't found"), 404
 
-    if to_user.id == session["user"]["id"]:
+    if user.isbot:
+        return jsonify("You can't send friend's request to a bot"), 403
+
+    if to_user.id == uid:
         return jsonify("Bad Request"), 400
 
     to_data = load_data(to_user)
@@ -53,16 +58,17 @@ def send_request():
     if requests.get(to_user.id) is None:
         requests[to_user.id] = []
 
-    if session["user"]["id"] not in requests[to_user.id]:
-        requests[to_user.id].append(session["user"]["id"])
+    if uid not in requests[to_user.id]:
+        requests[to_user.id].append(uid)
 
-    socketio.emit("friend_request", {"who": session["user"]["id"], "display_name": user.display_name}, to=to_user.id)
+    socketio.emit("friend_request", {"who": uid, "display_name": user.display_name}, to=to_user.id)
 
     return jsonify("Success"), 200
 
 @app.route("/api/users/get", methods=["POST"])
 def get_user():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     username = request.json.get("username")
@@ -89,7 +95,7 @@ def get_user():
         query = query.filter_by(username=username)
 
     need = query.first()
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+    user = User.query.filter_by(id=uid).first()
 
     if need is None:
         return jsonify("Not Found"), 404
@@ -103,6 +109,8 @@ def get_user():
         "display_name": need.display_name,
         "is_friend": need.id in (user_data.get("friends") or []),
         "is_enemy": need.id in (user_data.get("enemies") or []),
+        "is_bot": need.isbot,
+        "is_admin": need.isadmin,
         "online": data.get("online", False),
         "avatar": need.avatar,
         "thought": data.get("thought") or "",
@@ -119,7 +127,8 @@ def get_user():
 
 @app.route("/api/friends/request", methods=["POST"])
 def set_request():
-    if not check_session(session):
+    uid = check_session(session, allow_bots=False)
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     id = request.json.get("id")
@@ -128,13 +137,13 @@ def set_request():
     if id is None or type_request is None:
         return jsonify("Bad Request"), 400
 
-    pending = requests.get(session["user"]["id"], [])
+    pending = requests.get(uid, [])
 
     if id not in pending:
         return jsonify("Not Found"), 404
 
     if type_request == 1:
-        user = User.query.filter_by(id=session["user"]["id"]).first()
+        user = User.query.filter_by(id=uid).first()
         friend = User.query.filter_by(id=id).first()
 
         if friend is None:
@@ -165,13 +174,14 @@ def set_request():
     else:
         pending.remove(id)
 
-        socketio.emit("reject_request", {"id": session["user"]["id"]}, to=id)
+        socketio.emit("reject_request", {"id": uid}, to=id)
 
     return jsonify("Success"), 200
 
 @app.route("/api/friends/unfriend", methods=["POST"])
 def unfriend():
-    if not check_session(session):
+    uid = check_session(session, allow_bots=False)
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     id = request.json.get("id")
@@ -179,7 +189,7 @@ def unfriend():
     if id is None:
         return jsonify("Bad Request"), 400
 
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+    user = User.query.filter_by(id=uid).first()
     unfriend_user = User.query.filter_by(id=id).first()
 
     if unfriend_user is None:
@@ -208,16 +218,17 @@ def unfriend():
 
 @app.route("/api/friends/set_enemy", methods=["POST"])
 def set_enemy():
-    if not check_session(session):
+    uid = check_session(session, allow_bots=False)
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     id = request.json.get("id")
     type_request = request.json.get("type")
 
-    if id is None or type_request is None or id == session["user"]["id"]:
+    if id is None or type_request is None or id == uid:
         return jsonify("Bad Request"), 400
 
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+    user = User.query.filter_by(id=uid).first()
     enemy = User.query.filter_by(id=id).first()
 
     if enemy is None:
@@ -249,3 +260,24 @@ def set_enemy():
 
     db.session.commit()
     return jsonify("Success"), 200
+
+@app.route("/api/users/search", methods=["POST"])
+def search_users():
+    uid = check_session(session, allow_bots=False)
+    if not uid:
+        return jsonify("Not Authorized"), 400
+
+    username = request.json.get("username")
+    if username is None:
+        return jsonify("Bad Request"), 400
+
+    users = User.query.filter_by(username=username).all()
+    listusers = []
+
+    for user in users:
+        data = load_data(user)
+        if not data.get("settings", {}).get("AllowSearch", False) and not user.isbot: continue
+
+        listusers.append(user.id)
+
+    return jsonify(listusers), 200

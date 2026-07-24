@@ -29,8 +29,8 @@ def message_summary(message, viewer_id=None, viewer_is_admin=False):
         "data": message_data(message),
     }
 
-def is_admin_of(picnic):
-    return session["user"]["id"] in (picnic.admins or [])
+def is_admin_of(picnic, uid):
+    return uid in (picnic.admins or [])
 
 def broadcast(picnic, event, message):
     admins = picnic.admins or []
@@ -39,7 +39,8 @@ def broadcast(picnic, event, message):
 
 @app.route("/api/pm/list", methods=["POST"])
 def list_pm():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     picnic = request.json.get("picnic")
@@ -61,15 +62,16 @@ def list_pm():
     rows = rows[:limit]
     rows.reverse()
 
-    viewer_is_admin = is_admin_of(picnic_row)
+    viewer_is_admin = is_admin_of(picnic_row, uid)
     return jsonify({
-        "messages": [message_summary(m, session["user"]["id"], viewer_is_admin) for m in rows],
+        "messages": [message_summary(m, uid, viewer_is_admin) for m in rows],
         "has_more": has_more,
     }), 200
 
 @app.route("/api/pm/get", methods=["POST"])
 def get_pm():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     id = request.json.get("id")
@@ -84,11 +86,12 @@ def get_pm():
     if picnic is None:
         return jsonify("Not Found"), 404
 
-    return jsonify(message_summary(message, session["user"]["id"], is_admin_of(picnic))), 200
+    return jsonify(message_summary(message, uid, is_admin_of(picnic, uid))), 200
 
 @app.route("/api/pm/get_author", methods=["POST"])
 def get_author():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     id = request.json.get("id")
@@ -102,14 +105,15 @@ def get_author():
     picnic = Picnic.query.filter_by(id=message.picnic).first()
     if picnic is None:
         return jsonify("Not Found"), 404
-    elif session["user"]["id"] not in (picnic.admins or []):
+    elif uid not in (picnic.admins or []):
         return jsonify("Forbidden"), 403
 
     return jsonify(message.author), 200
 
 @app.route("/api/pm/create", methods=["POST"])
 def create_pm():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     picnic_id = request.json.get("picnic")
@@ -122,7 +126,7 @@ def create_pm():
     picnic = Picnic.query.filter_by(id=picnic_id).first()
     if picnic is None:
         return jsonify("Not Found"), 404
-    elif session["user"]["id"] not in (picnic.admins or []):
+    elif uid not in (picnic.admins or []):
         return jsonify("Forbidden"), 403
 
     message = PMessage(
@@ -131,7 +135,7 @@ def create_pm():
         cdn=cdn,
         read=[],
         created_at=int(time.time()),
-        author=session["user"]["id"],
+        author=uid,
     )
 
     db.session.add(message)
@@ -142,11 +146,12 @@ def create_pm():
 
     broadcast(picnic, "new_pmessage", message)
 
-    return jsonify(message_summary(message, session["user"]["id"], True)), 200
+    return jsonify(message_summary(message, uid, True)), 200
 
 @app.route("/api/pm/edit", methods=["POST"])
 def edit_pm():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     id = request.json.get("id")
@@ -162,7 +167,7 @@ def edit_pm():
     picnic = Picnic.query.filter_by(id=message.picnic).first()
     if picnic is None:
         return jsonify("Not Found"), 404
-    elif session["user"]["id"] not in (picnic.admins or []):
+    elif uid not in (picnic.admins or []):
         return jsonify("Forbidden"), 403
 
     message.content = content
@@ -171,11 +176,12 @@ def edit_pm():
 
     broadcast(picnic, "update_pmessage", message)
 
-    return jsonify(message_summary(message, session["user"]["id"], True)), 200
+    return jsonify(message_summary(message, uid, True)), 200
 
 @app.route("/api/pm/mark_read", methods=["POST"])
 def mark_read():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     id = request.json.get("id")
@@ -186,15 +192,16 @@ def mark_read():
     if message is None:
         return jsonify("Not Found"), 404
 
-    if session["user"]["id"] not in (message.read or []):
-        message.read = (message.read or []) + [session["user"]["id"]]
+    if uid not in (message.read or []):
+        message.read = (message.read or []) + [uid]
         db.session.commit()
 
     return jsonify("Success"), 200
 
 @app.route("/api/pm/pin_message", methods=["POST"])
 def pin_message():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     id = request.json.get("id")
@@ -209,7 +216,7 @@ def pin_message():
     picnic = Picnic.query.filter_by(id=message.picnic).first()
     if picnic is None:
         return jsonify("Not Found"), 404
-    elif session["user"]["id"] not in (picnic.admins or []):
+    elif uid not in (picnic.admins or []):
         return jsonify("Forbidden"), 403
 
     data = json.loads(picnic.data)
@@ -226,7 +233,8 @@ def pin_message():
 
 @app.route("/api/pm/i_read", methods=["POST"])
 def i_read():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     id = request.json.get("id")
@@ -237,11 +245,12 @@ def i_read():
     if message is None:
         return jsonify("Not Found"), 404
 
-    return jsonify(session["user"]["id"] in (message.read or [])), 200
+    return jsonify(uid in (message.read or [])), 200
 
 @app.route("/api/pm/delete", methods=["POST"])
 def delete_pm():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     id = request.json.get("id")
@@ -255,7 +264,7 @@ def delete_pm():
     picnic = Picnic.query.filter_by(id=message.picnic).first()
     if picnic is None:
         return jsonify("Not Found"), 404
-    elif session["user"]["id"] not in (picnic.admins or []) and session["user"]["id"] != message.author:
+    elif uid not in (picnic.admins or []) and uid != message.author:
         return jsonify("Forbidden"), 403
 
     message_id = message.id

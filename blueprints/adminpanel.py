@@ -10,25 +10,28 @@ cooldown = {}
 
 @app.route("/api/user/check_admin")
 def check_admin():
-    if not check_session(session):
+    uid = check_session(session, allow_bots=False)
+    if not uid:
         return jsonify("Not Authorized"), 400
 
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+    user = User.query.filter_by(id=uid).first()
 
     return jsonify(user.isadmin), 200
 
 @app.route("/api/user/warns")
 def check_warns():
-    if not check_session(session):
+    uid = check_session(session, allow_bots=False)
+    if not uid:
         return jsonify("Not Authorized"), 400
 
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+    user = User.query.filter_by(id=uid).first()
 
     return jsonify(load_data(user).get("warns") or []), 200
 
 @app.route("/api/admin/issue", methods=["POST"])
 def issue():
-    if not check_session(session):
+    uid = check_session(session, allow_bots=False)
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     user_to_warn = request.json.get("user_to_warn")
@@ -40,10 +43,10 @@ def issue():
     if user_to_warn is None or message is None or rule is None or report_id is None or type is None:
         return jsonify("Bad Request"), 400
 
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+    user = User.query.filter_by(id=uid).first()
 
     if not user.isadmin:
-        return jsonify("Forbitten"), 403
+        return jsonify("Forbidden"), 403
 
     if type == 2:
         report = Report.query.filter_by(id=report_id).first()
@@ -86,12 +89,13 @@ def issue():
 
 @app.route("/api/admin/issue_picnic", methods=["POST"])
 def issue_picnic():
-    if not check_session(session):
+    uid = check_session(session, allow_bots=False)
+    if not uid:
         return jsonify("Not Authorized"), 400
 
-    moderator = User.query.filter_by(id=session["user"]["id"]).first()
+    moderator = User.query.filter_by(id=uid).first()
     if moderator is None or not moderator.isadmin:
-        return jsonify("Forbitten"), 403
+        return jsonify("Forbidden"), 403
 
     id = request.json.get("id")
     rule = request.json.get("rule")
@@ -163,11 +167,12 @@ def issue_picnic():
 
 @app.route("/api/message/report", methods=["POST"])
 def send_report():
-    if not check_session(session):
+    uid = check_session(session, allow_bots=False)
+    if not uid:
         return jsonify("Not Authorized"), 400
 
-    if cooldown.get(session["user"]["id"]) is not None:
-        if cooldown.get(session["user"]["id"]) > time.time():
+    if cooldown.get(uid) is not None:
+        if cooldown.get(uid) > time.time():
             return jsonify("Cooldown"), 403
 
     message = request.json.get("message")
@@ -178,24 +183,25 @@ def send_report():
     if message is None:
         return jsonify("Not Found"), 404
 
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+    user = User.query.filter_by(id=uid).first()
     if message.branch not in json.loads(user.data)["branches"]:
         return jsonify("You aren't in this branch"), 403
 
-    report = Report(message=message.id, author=session['user']['id'])
+    report = Report(message=message.id, author=uid)
     db.session.add(report)
     db.session.commit()
 
-    cooldown[session["user"]["id"]] = time.time()+3600
+    cooldown[uid] = time.time()+3600
     return jsonify("Success"), 200
 
 @app.route("/api/picnic/report", methods=["POST"])
 def send_picnic_report():
-    if not check_session(session):
+    uid = check_session(session, allow_bots=False)
+    if not uid:
         return jsonify("Not Authorized"), 400
 
-    if cooldown.get(session["user"]["id"]) is not None:
-        if cooldown.get(session["user"]["id"]) > time.time():
+    if cooldown.get(uid) is not None:
+        if cooldown.get(uid) > time.time():
             return jsonify("Cooldown"), 403
 
     id = request.json.get("id")
@@ -206,25 +212,26 @@ def send_picnic_report():
     if picnic is None:
         return jsonify("Not Found"), 404
 
-    if PicnicReport.query.filter_by(picnic_id=id, author=session["user"]["id"]).first():
+    if PicnicReport.query.filter_by(picnic_id=id, author=uid).first():
         return jsonify("Вы уже жаловались на этот пикник"), 403
 
-    report = PicnicReport(picnic_id=id, author=session["user"]["id"], created_at=int(time.time()))
+    report = PicnicReport(picnic_id=id, author=uid, created_at=int(time.time()))
     db.session.add(report)
     db.session.commit()
 
-    cooldown[session["user"]["id"]] = time.time()+3600
+    cooldown[uid] = time.time()+3600
     return jsonify("Success"), 200
 
 @app.route("/api/admin/check_reports")
 def get_reports():
-    if not check_session(session):
+    uid = check_session(session, allow_bots=False)
+    if not uid:
         return jsonify("Not Authorized"), 400
 
-    user = User.query.filter_by(id=session["user"]["id"]).first()
+    user = User.query.filter_by(id=uid).first()
 
     if not user.isadmin:
-        return jsonify("Forbitten"), 403
+        return jsonify("Forbidden"), 403
 
     data = {"branches": [], "picnics": []}
 

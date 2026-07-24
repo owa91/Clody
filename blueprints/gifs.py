@@ -10,7 +10,8 @@ GIPHY_TRENDING = "https://api.giphy.com/v1/gifs/trending"
 
 @app.route("/api/gifs/search", methods=["POST"])
 def search_gifs():
-    if not check_session(session):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
         return jsonify("Not Authorized"), 400
 
     key = os.getenv("GIPHY_API_KEY")
