@@ -299,19 +299,26 @@ def connect(data):
         id = data.get('id')
         token = data.get("token")
 
+        # raise, not return: returning the exception object is truthy, so
+        # socket.io would ACCEPT the connection (a wrong token would get in).
         if token is None or id is None:
-            return ConnectionRefusedError("Bad Request")
+            raise ConnectionRefusedError("Bad Request")
 
         bot = Bot.query.filter_by(user=id).first()
         if bot is None:
-            return ConnectionRefusedError("Incorrect UID")
+            raise ConnectionRefusedError("Incorrect UID")
         elif not check_password_hash(bot.token, token):
-            return ConnectionRefusedError("Incorrect token. If you forget a token, you can regenerate it")
+            raise ConnectionRefusedError("Incorrect token. If you forget a token, you can regenerate it")
 
-        data = load_data(User.query.filter_by(id=id).first().data)
+        # load_data expects a User object, not a data string — passing
+        # ...first().data raised AttributeError and killed the handshake.
+        user = User.query.filter_by(id=id).first()
+        if user is None:
+            raise ConnectionRefusedError("Not Authorized")
+
+        data = load_data(user)
         data["online"] = True
-
-        User.query.filter_by(id=id).first().data = json.dumps(data)
+        user.data = json.dumps(data)
         db.session.commit()
 
     emit("success")
