@@ -41,7 +41,7 @@ class BMessage(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     branch = db.Column(db.Integer(), nullable=False)
     cdn = db.Column(db.PickleType(), nullable=False, default=list)
-    content = db.Column(db.PickleType(), nullable=False, default=list)
+    content = db.Column(db.PickleType(), nullable=False, default=str)
     read = db.Column(db.PickleType(), nullable=False, default=list)
     data = db.Column(db.String(), nullable=False, default="{}")
     created_at = db.Column(db.Integer(), nullable=False)
@@ -107,6 +107,15 @@ class Bot(db.Model):
     owner = db.Column(db.Integer, nullable=False)
     token = db.Column(db.String(), nullable=False)
     user = db.Column(db.Integer, nullable=False)
+
+class Polls(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(), nullable=False)
+    ending_at = db.Column(db.Integer(), nullable=False)
+    options = db.Column(db.String(), nullable=False)
+    allowed_vote_multiple_options = db.Column(db.Boolean(), nullable=False)
+    is_picnic = db.Column(db.Boolean(), nullable=False)
+    message = db.Column(db.Integer, nullable=False)
 
 def reset_online_status():
     changed = False

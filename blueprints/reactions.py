@@ -19,9 +19,6 @@ def reaction_summary(reaction):
         "author": reaction.author,
     }
 
-# Reactions hang off two different message tables, and each one lives inside a
-# different container with its own membership list. Resolve both at once: the
-# members double as the socket fan-out list.
 def resolve_target(id, ispicnic, viewer_id):
     if ispicnic:
         message = PMessage.query.filter_by(id=id).first()
@@ -51,8 +48,6 @@ def get_reactions():
         return jsonify("Not Authorized"), 400
 
     ispicnic = bool(request.json.get("is_picnic"))
-    # One message (`id`) or a whole page of them (`ids`) — the client asks for a
-    # page at a time, so a per-message round trip would be 30 requests.
     ids = request.json.get("ids")
     if ids is None:
         id = request.json.get("id")
@@ -66,8 +61,6 @@ def get_reactions():
     ids = [int(i) for i in ids]
     viewer = uid
 
-    # Access is per-container, and a page can only ever come from one, so
-    # checking the first message covers the batch.
     if ids:
         message, members = resolve_target(ids[0], ispicnic, viewer)
         if message is None:
@@ -108,8 +101,6 @@ def create_reaction():
     elif viewer not in members:
         return jsonify("You need to be a member"), 403
 
-    # Reacting twice with the same emoji is a no-op, not a second row — the UI
-    # toggles, and a double click must not stack.
     existing = Reaction.query.filter_by(
         message=id, ispicnic=ispicnic, emoji=char, author=viewer
     ).first()
@@ -140,8 +131,6 @@ def delete_reaction():
     if id is not None:
         reaction = Reaction.query.filter_by(id=id).first()
     else:
-        # The chips only know which emoji they carry, so let the client remove
-        # its own reaction by (message, emoji) without tracking row ids.
         message_id = request.json.get("message")
         char = request.json.get("emoji")
         if message_id is None or char is None:

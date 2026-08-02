@@ -6,7 +6,7 @@ import db
 import ext
 import ratelimit
 from ext import socketio
-from blueprints import static, login, friends, branches, bmessages, cdn, settings, bcall, adminpanel, picnics, pmessages, comments, gifs, reactions, bots, keys, recovery
+from blueprints import static, login, friends, branches, bmessages, cdn, settings, bcall, adminpanel, picnics, pmessages, comments, gifs, reactions, bots, keys, recovery, polls
 from dotenv import load_dotenv
 import os
 import sys
@@ -61,6 +61,7 @@ app.register_blueprint(reactions.app)
 app.register_blueprint(bots.app)
 app.register_blueprint(keys.app)
 app.register_blueprint(recovery.app)
+app.register_blueprint(polls.app)
 
 (
     ratelimit.HttpLimits(default_per_minute=200, default_burst=60)
