@@ -2,6 +2,7 @@ import db
 from flask import Blueprint, request, session, jsonify
 from db import *
 from ext import *
+from blueprints.bmessages import message_data
 import json
 import time
 
@@ -63,8 +64,12 @@ def issue():
 
         data = load_data(user_to_warn)
         warns = data.get("warns") or []
+        text = request.json.get("message_text")
+        if not isinstance(text, str) or not text.strip():
+            text = message.content if not (message_data(message) or {}).get("enc") else "[зашифрованное сообщение]"
+
         warns.append({
-            "message": message.content,
+            "message": text[:2000],
             "rule": rule,
             "created_at": int(time.time())
         })
@@ -165,6 +170,58 @@ def issue_picnic():
 
     return jsonify("Success"), 200
 
+@app.route("/api/moderators/keys")
+def moderator_keys():
+    uid = check_session(session, allow_bots=False)
+    if not uid:
+        return jsonify("Not Authorized"), 400
+
+    admins = User.query.filter_by(isadmin=True).all()
+
+    return jsonify({str(a.id): a.public_key for a in admins if a.public_key}), 200
+
+@app.route("/api/admin/report_context", methods=["POST"])
+def report_context():
+    uid = check_session(session, allow_bots=False)
+    if not uid:
+        return jsonify("Not Authorized"), 400
+
+    user = User.query.filter_by(id=uid).first()
+    if not user.isadmin:
+        return jsonify("Forbidden"), 403
+
+    report_id = request.json.get("report")
+    if report_id is None:
+        return jsonify("Bad Request"), 400
+
+    report = Report.query.filter_by(id=report_id).first()
+    if report is None:
+        return jsonify("Not Found"), 404
+
+    reported = BMessage.query.filter_by(id=report.message).first()
+    if reported is None:
+        return jsonify("Not Found"), 404
+
+    rows = (
+        BMessage.query.filter_by(branch=reported.branch)
+        .order_by(BMessage.id.desc())
+        .limit(60)
+        .all()
+    )
+    rows.reverse()
+
+    return jsonify({
+        "branch": reported.branch,
+        "reported_id": reported.id,
+        "messages": [{
+            "id": m.id,
+            "author": m.author,
+            "content": m.content,
+            "created_at": m.created_at,
+            "data": json.loads(m.data) if m.data else {},
+        } for m in rows],
+    }), 200
+
 @app.route("/api/message/report", methods=["POST"])
 def send_report():
     uid = check_session(session, allow_bots=False)
@@ -176,6 +233,9 @@ def send_report():
             return jsonify("Cooldown"), 403
 
     message = request.json.get("message")
+    keys = request.json.get("keys") or []
+    epoch = request.json.get("epoch")
+
     if message is None:
         return jsonify("Bad Request"), 400
 
@@ -187,7 +247,20 @@ def send_report():
     if message.branch not in json.loads(user.data)["branches"]:
         return jsonify("You aren't in this branch"), 403
 
-    report = Report(message=message.id, author=uid)
+    report_data = {}
+    if keys and isinstance(epoch, int):
+        admin_ids = {a.id for a in User.query.filter_by(isadmin=True).all()}
+        report_data["epoch"] = epoch
+        report_data["keys"] = {
+            str(entry["user"]): entry["wrapped_key"]
+            for entry in keys
+            if isinstance(entry, dict)
+            and entry.get("user") in admin_ids
+            and isinstance(entry.get("wrapped_key"), str)
+            and len(entry["wrapped_key"]) <= 4096
+        }
+
+    report = Report(message=message.id, author=uid, data=json.dumps(report_data))
     db.session.add(report)
     db.session.commit()
 
@@ -239,11 +312,17 @@ def get_reports():
     preports = PicnicReport.query.all()
 
     for report in reports:
+        report_data = json.loads(report.data)
+        message = BMessage.query.filter_by(id=report.message).first()
+
         data["branches"].append({
             "id": report.id,
             "author": report.author,
             "message": report.message,
-            "data": json.loads(report.data)
+            "branch": message.branch if message else None,
+            "wrapped_key": (report_data.get("keys") or {}).get(str(uid)),
+            "epoch": report_data.get("epoch"),
+            "data": report_data,
         })
 
     for report in preports:

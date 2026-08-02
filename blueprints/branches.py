@@ -232,9 +232,13 @@ def kick_member():
     member_data["branches"] = member_branches
     member.data = json.dumps(member_data)
 
+    BranchKey.query.filter_by(branch=branch.id, user=member.id).delete()
+
     db.session.commit()
 
     socketio.emit("kicked_from_branch", {"id": branch.id, "name": branch.name}, to=member.id)
+    for member_id in members:
+        socketio.emit("rotate_branch_key", {"branch": branch.id}, to=member_id)
 
     return jsonify("Success"), 200
 
@@ -269,9 +273,12 @@ def leave_branch():
     user_data["branches"] = user_branches
     user.data = json.dumps(user_data)
 
+    BranchKey.query.filter_by(branch=branch.id, user=user.id).delete()
+
     db.session.commit()
 
     for member_id in members:
         socketio.emit("left_branch", {"id": branch.id, "member": user.display_name}, to=member_id)
+        socketio.emit("rotate_branch_key", {"branch": branch.id}, to=member_id)
 
     return jsonify("Success"), 200

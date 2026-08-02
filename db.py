@@ -14,6 +14,19 @@ class User(db.Model):
     avatar = db.Column(db.String(), nullable=True)
     isadmin = db.Column(db.Boolean(), nullable=False, default=False)
     isbot = db.Column(db.Boolean(), nullable=False, default=False)
+    public_key = db.Column(db.String(), nullable=True)
+    wrapped_private_key = db.Column(db.String(), nullable=True)
+    key_salt = db.Column(db.String(), nullable=True)
+    recovery_private_key = db.Column(db.String(), nullable=True)
+    recovery_salt = db.Column(db.String(), nullable=True)
+    recovery_auth = db.Column(db.String(), nullable=True)
+
+class BranchKey(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    branch = db.Column(db.Integer(), nullable=False)
+    user = db.Column(db.Integer(), nullable=False)
+    epoch = db.Column(db.Integer(), nullable=False, default=1)
+    wrapped_key = db.Column(db.String(), nullable=False)
 
 class Branch(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -111,9 +124,23 @@ def reset_online_status():
     if changed:
         db.session.commit()
 
+def migrate_columns():
+    from sqlalchemy import text, inspect
+
+    inspector = inspect(db.engine)
+    existing = {c["name"] for c in inspector.get_columns("user")}
+
+    for column in ("public_key", "wrapped_private_key", "key_salt", "recovery_private_key",
+                   "recovery_salt", "recovery_auth"):
+        if column not in existing:
+            db.session.execute(text(f'ALTER TABLE "user" ADD COLUMN {column} VARCHAR'))
+
+    db.session.commit()
+
 def init_app(app):
     db.init_app(app)
     with app.app_context():
         db.create_all()
+        migrate_columns()
         reset_online_status()
 

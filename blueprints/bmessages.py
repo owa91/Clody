@@ -4,6 +4,7 @@ from db import *
 from ext import *
 import json
 import time
+from flask_socketio import join_room, emit
 
 app = Blueprint("bmessages", "bmessages")
 
@@ -95,8 +96,11 @@ def create_message():
     content = request.json.get("content")
     cdn = request.json.get("cdn") or []
     answer_to = request.json.get("answer_to")
+    enc = request.json.get("enc")
 
-    if branch is None or content is None or len(cdn) > 10 or len(content) > 5000:
+    limit = 12000 if enc else 5000
+
+    if branch is None or content is None or len(cdn) > 10 or len(content) > limit:
         return jsonify("Bad Request"), 400
 
     user = User.query.filter_by(id=uid).first()
@@ -112,6 +116,9 @@ def create_message():
     data = {
         "answer_to": answer_to
     }
+
+    if isinstance(enc, dict) and isinstance(enc.get("epoch"), int):
+        data["enc"] = {"v": 1, "epoch": enc["epoch"]}
 
     branch_row = Branch.query.filter_by(id=branch).first()
 
@@ -164,8 +171,11 @@ def edit_message():
 
     id = request.json.get("id")
     new_content = request.json.get("new_content")
+    enc = request.json.get("enc")
 
-    if id is None or new_content is None or len(new_content) > 5000:
+    limit = 12000 if enc else 5000
+
+    if id is None or new_content is None or len(new_content) > limit:
         return jsonify("Bad Request"), 400
 
     message = BMessage.query.filter_by(id=id).first()
@@ -177,6 +187,14 @@ def edit_message():
 
     message.content = new_content
     message.edited = True
+
+    data = message_data(message)
+    if isinstance(enc, dict) and isinstance(enc.get("epoch"), int):
+        data["enc"] = {"v": 1, "epoch": enc["epoch"]}
+    else:
+        data.pop("enc", None)
+    message.data = json.dumps(data)
+
     db.session.commit()
 
     branch = Branch.query.filter_by(id=message.branch).first()
@@ -215,3 +233,100 @@ def delete_message():
         socketio.emit("delete_bmessage", {"id": message_id, "branch_id": branch_id}, to=member_id)
 
     return jsonify("Success"), 200
+
+browsing = {}
+bench_peers = {}
+
+def _user_settings(uid):
+    user = User.query.filter_by(id=uid).first()
+    if user is None:
+        return {}
+    return load_data(user).get("settings", {}) or {}
+
+def visible_browsers(branch_id):
+    out = []
+    for uid in dict.fromkeys(browsing.get(branch_id, [])):
+        if _user_settings(uid).get("ForbidNotifyAboutBrowsing", False):
+            continue
+        out.append(uid)
+    return out
+
+def _emit_browsing_state(branch_id):
+    emit(
+        "browsing_state",
+        {"branch": branch_id, "users": visible_browsers(branch_id)},
+        namespace="/benches",
+        to=branch_id,
+    )
+
+@socketio.on("connect", namespace="/benches")
+def bench_connect(auth):
+    uid = check_session(session, allow_bots=False)
+    if not uid:
+        raise ConnectionRefusedError("Bad Request")
+
+    branch_id = (auth or {}).get("id")
+    if branch_id is None:
+        raise ConnectionRefusedError("Bad Request")
+
+    branch = Branch.query.filter_by(id=branch_id).first()
+    if branch is None:
+        raise ConnectionRefusedError("Not Found")
+    elif uid not in (branch.members or []):
+        raise ConnectionRefusedError("Forbidden")
+
+    browsing.setdefault(branch_id, []).append(uid)
+    bench_peers[request.sid] = (uid, branch_id)
+
+    join_room(branch_id, namespace="/benches")
+    _emit_browsing_state(branch_id)
+
+@socketio.on("writing", namespace="/benches")
+def bench_writing(data):
+    uid = check_session(session, allow_bots=False)
+    if not uid:
+        return
+
+    branch_id = data.get("id")
+    iswriting = bool(data.get("iswriting"))
+    ispaused = bool(data.get("ispaused"))
+    if branch_id is None:
+        return
+
+    branch = Branch.query.filter_by(id=branch_id).first()
+    if branch is None or uid not in (branch.members or []):
+        return
+
+    settings = _user_settings(uid)
+    if iswriting and settings.get("ForbidNotifyAboutWriting", False):
+        return
+    if ispaused and settings.get("ForbidNotifyAboutPausing", False):
+        ispaused = False
+
+    emit(
+        "writing",
+        {"uid": uid, "iswriting": iswriting, "ispaused": ispaused},
+        namespace="/benches",
+        to=branch_id,
+        include_self=False,
+    )
+
+@socketio.on("disconnect", namespace="/benches")
+def bench_disconnect(reason=None):
+    peer = bench_peers.pop(request.sid, None)
+    if not peer:
+        return
+
+    uid, branch_id = peer
+    lst = browsing.get(branch_id)
+    if lst and uid in lst:
+        lst.remove(uid)
+
+    _emit_browsing_state(branch_id)
+    emit(
+        "writing",
+        {"uid": uid, "iswriting": False, "ispaused": False},
+        namespace="/benches",
+        to=branch_id,
+    )
+

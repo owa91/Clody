@@ -6,7 +6,7 @@ import db
 import ext
 import ratelimit
 from ext import socketio
-from blueprints import static, login, friends, branches, bmessages, cdn, settings, bcall, adminpanel, picnics, pmessages, comments, gifs, reactions, bots
+from blueprints import static, login, friends, branches, bmessages, cdn, settings, bcall, adminpanel, picnics, pmessages, comments, gifs, reactions, bots, keys, recovery
 from dotenv import load_dotenv
 import os
 import sys
@@ -59,12 +59,22 @@ app.register_blueprint(comments.app)
 app.register_blueprint(gifs.app)
 app.register_blueprint(reactions.app)
 app.register_blueprint(bots.app)
+app.register_blueprint(keys.app)
+app.register_blueprint(recovery.app)
 
 (
     ratelimit.HttpLimits(default_per_minute=200, default_burst=60)
     .exempt("/socket.io")
     .route("/api/login", 10, burst=5)
     .route("/api/register", 5, burst=3)
+    .route("/api/auth/params", 30, burst=10)
+    .route("/api/recovery/start", 5, burst=3)
+    .route("/api/recovery/code", 5, burst=3)
+    .route("/api/recovery/email", 5, burst=3)
+    .route("/api/recovery/email_verify", 10, burst=5)
+    .route("/api/recovery/reset", 5, burst=3)
+    .route("/api/keys/init", 10, burst=5)
+    .route("/api/keys/rewrap", 10, burst=5)
     .route("/api/verification/login", 5, burst=3)
     .route("/api/verification/set_email", 5, burst=3)
     .route("/api/verification", 10, burst=5)
@@ -91,6 +101,7 @@ def add_header(response):
     response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
     response.headers['Pragma'] = 'no-cache'
     response.headers['Expires'] = '-1'
+    response.headers['X-Content-Type-Options'] = 'nosniff'
     return response
 
 @app.route("/favicon.ico")

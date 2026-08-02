@@ -7,6 +7,7 @@ import json
 socketio = SocketIO()
 
 token_p_avatars = {}
+token_b_cdn = {}
 
 def init_app(app):
     socketio.init_app(app)

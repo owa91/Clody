@@ -9,6 +9,11 @@ import os
 app = Blueprint("cdn", "cdn")
 
 MAX_FILES_PER_MESSAGE = 10
+INLINE_OK = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".mp4", ".webm"}
+
+def safe_send(directory, filename):
+    ext = os.path.splitext(filename)[1].lower()
+    return send_from_directory(directory, filename, as_attachment=ext not in INLINE_OK)
 
 @app.post("/api/cdn/benches/gif")
 def attach_bench_gif():
@@ -218,11 +223,7 @@ def get_file_bench(filename, bench):
         return abort(403)
 
     try:
-        return send_from_directory(
-            f"cdn/benches/{bench}",
-            filename,
-            as_attachment=False
-        )
+        return safe_send(f"cdn/benches/{bench}", filename)
     except FileNotFoundError:
         abort(404)
 
@@ -236,11 +237,7 @@ def get_file_picnic(filename, picnic):
         return abort(404)
 
     try:
-        return send_from_directory(
-            f"cdn/picnics/{picnic}",
-            filename,
-            as_attachment=False
-        )
+        return safe_send(f"cdn/picnics/{picnic}", filename)
     except FileNotFoundError:
         abort(404)
 
@@ -251,10 +248,6 @@ def get_avatar(filename):
         return jsonify("Not Authorized"), 400
 
     try:
-        return send_from_directory(
-            "cdn/avatars",
-            filename,
-            as_attachment=False
-        )
+        return safe_send("cdn/avatars", filename)
     except FileNotFoundError:
         abort(404)

@@ -138,6 +138,43 @@ def confirm_email():
 
     return jsonify("Success"), 200
 
+@app.route("/api/auth/params", methods=["POST"])
+def auth_params():
+    username = (request.json.get("username") or "").strip()
+    if not username:
+        return jsonify("Bad Request"), 400
+
+    user = User.query.filter_by(username=username).first()
+    if user is None:
+        return jsonify({"auth_v": 2}), 200
+
+    return jsonify({"auth_v": load_data(user).get("auth_v") or 1}), 200
+
+@app.route("/api/auth/upgrade", methods=["POST"])
+def upgrade_auth():
+    uid = check_session(session, allow_unverified=True, allow_bots=False)
+    if not uid:
+        return jsonify("Not Authorized"), 400
+
+    auth_password = request.json.get("auth_password")
+    if not auth_password:
+        return jsonify("Bad Request"), 400
+
+    user = User.query.filter_by(id=uid).first()
+    if user is None:
+        return jsonify("Not Found"), 404
+
+    data = load_data(user)
+    if data.get("auth_v") == 2:
+        return jsonify("Already upgraded"), 403
+
+    user.password = generate_password_hash(auth_password)
+    data["auth_v"] = 2
+    user.data = json.dumps(data)
+    db.session.commit()
+
+    return jsonify("Success"), 200
+
 @app.route("/api/verification/login", methods=["POST"])
 def send_login_code():
     username = (request.json.get("username") or "").strip()
@@ -249,7 +286,8 @@ def register():
     if User.query.filter_by(username=username).first():
         return jsonify("Username is taken"), 403
 
-    user = User(username=username, display_name=username, password=generate_password_hash(password))
+    user = User(username=username, display_name=username, password=generate_password_hash(password),
+                data=json.dumps({"auth_v": 2}))
 
     db.session.add(user)
     db.session.commit()
@@ -299,8 +337,6 @@ def connect(data):
         id = data.get('id')
         token = data.get("token")
 
-        # raise, not return: returning the exception object is truthy, so
-        # socket.io would ACCEPT the connection (a wrong token would get in).
         if token is None or id is None:
             raise ConnectionRefusedError("Bad Request")
 
@@ -310,8 +346,6 @@ def connect(data):
         elif not check_password_hash(bot.token, token):
             raise ConnectionRefusedError("Incorrect token. If you forget a token, you can regenerate it")
 
-        # load_data expects a User object, not a data string — passing
-        # ...first().data raised AttributeError and killed the handshake.
         user = User.query.filter_by(id=id).first()
         if user is None:
             raise ConnectionRefusedError("Not Authorized")
@@ -365,6 +399,8 @@ def session_state():
         "authenticated": True,
         "verified": data.get("email") is not None,
         "username": user.username,
+        "id": user.id,
+        "has_keys": bool(user.public_key),
     }), 200
 
 @app.route("/api")
