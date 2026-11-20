@@ -36,6 +36,7 @@ class Branch(db.Model):
     data = db.Column(db.String(), nullable=False, default="{}")
     ispm = db.Column(db.Boolean(), nullable=False)
     owner = db.Column(db.Integer(), nullable=False)
+    picnic = db.Column(db.Integer(), nullable=True)
 
 class BMessage(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -59,6 +60,7 @@ class Picnic(db.Model):
     admins = db.Column(db.PickleType(), nullable=False, default=list)
     data = db.Column(db.String(), nullable=False, default="{}")
     link = db.Column(db.String(), nullable=True)
+    branch = db.Column(db.Integer(), nullable=True)
     owner = db.Column(db.Integer(), nullable=False)
 
 class PMessage(db.Model):
@@ -143,6 +145,15 @@ def migrate_columns():
                    "recovery_salt", "recovery_auth"):
         if column not in existing:
             db.session.execute(text(f'ALTER TABLE "user" ADD COLUMN {column} VARCHAR'))
+
+    # Picnic chats: Picnic.branch <-> Branch.picnic link the two tables.
+    picnic_cols = {c["name"] for c in inspector.get_columns("picnic")}
+    if "branch" not in picnic_cols:
+        db.session.execute(text('ALTER TABLE picnic ADD COLUMN branch INTEGER'))
+
+    branch_cols = {c["name"] for c in inspector.get_columns("branch")}
+    if "picnic" not in branch_cols:
+        db.session.execute(text('ALTER TABLE branch ADD COLUMN picnic INTEGER'))
 
     db.session.commit()
 

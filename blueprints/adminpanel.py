@@ -21,7 +21,7 @@ def check_admin():
 
 @app.route("/api/user/warns")
 def check_warns():
-    uid = check_session(session, allow_bots=False)
+    uid = check_session(session, allow_bots=False, allow_bans=True)
     if not uid:
         return jsonify("Not Authorized"), 400
 

@@ -323,7 +323,7 @@ def connect(data):
             emit("verification_required")
             return
 
-        if len(data["warns"]) > 5:
+        if len(data["warns"]) >= 5:
             emit("banned", data["warns"])
             return
 
@@ -381,7 +381,7 @@ def get_version():
 
 @app.route("/api/session")
 def session_state():
-    anonymous = {"authenticated": False, "verified": False}
+    anonymous = {"authenticated": False, "verified": False, "banned": False}
 
     if session.get("user") is None:
         return jsonify(anonymous), 200
@@ -393,6 +393,9 @@ def session_state():
     data = load_data(user)
     logged_out_at = data.get("logout_devices_at")
     if logged_out_at is not None and logged_out_at >= session["user"]["login_at"]:
+        return jsonify(anonymous), 200
+    elif len(data.get("warns") or []) >= 5:
+        anonymous["banned"] = True
         return jsonify(anonymous), 200
 
     return jsonify({

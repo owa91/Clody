@@ -20,9 +20,8 @@ def load_data(user):
     except (TypeError, ValueError):
         return {}
 
-def check_session(session, allow_unverified=False, header_authorization: str=None, allow_bots=True):
+def check_session(session, allow_unverified=False, header_authorization: str=None, allow_bots=True, allow_bans=False):
     if header_authorization and allow_bots:
-        # пример использования: {"Authorization": "<id пользователя> <пробел> <token>"}
         if len(header_authorization.split()) != 2:
             return False
 
@@ -51,6 +50,8 @@ def check_session(session, allow_unverified=False, header_authorization: str=Non
         return False
 
     if not allow_unverified and data.get("email") is None:
+        return False
+    elif len(data.get("warns") or []) >= 5 and not allow_bans:
         return False
 
     return session["user"]["id"]

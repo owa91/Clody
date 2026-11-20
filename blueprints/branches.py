@@ -14,6 +14,7 @@ def branch_summary(branch):
         "ispm": branch.ispm,
         "owner": branch.owner,
         "name": branch.name,
+        "picnic": branch.picnic,
     }
 
 @app.route("/api/branch/get", methods=["POST"])
@@ -140,6 +141,9 @@ def rename_branch():
         return jsonify("Not Found"), 404
     if uid not in (branch.members or []):
         return jsonify("Forbidden"), 403
+    elif branch.picnic is not None:
+        if uid != branch.owner:
+            return jsonify("Forbidden"), 403
 
     branch.name = name or None
     db.session.commit()
@@ -169,6 +173,8 @@ def add_member():
 
     if uid not in (branch.members or []):
         return jsonify("Forbidden"), 403
+    elif branch.picnic is not None:
+        return jsonify("This is a picnic's branch"), 400
 
     user_data = load_data(User.query.filter_by(id=uid).first())
 
@@ -215,6 +221,8 @@ def kick_member():
 
     if branch.owner != uid:
         return jsonify("Forbidden"), 403
+    elif branch.picnic is not None:
+        return jsonify("This is a picnic's branch"), 400
 
     if member.id == branch.owner:
         return jsonify("Can't kick the owner"), 400
@@ -262,6 +270,8 @@ def leave_branch():
         return jsonify("You are owner"), 400
     elif branch.owner == 0:
         return jsonify("Forbidden"), 403
+    elif branch.picnic is not None:
+        return jsonify("This is a picnic's branch"), 400
 
     members = [m for m in (branch.members or []) if m != user.id]
     branch.members = members

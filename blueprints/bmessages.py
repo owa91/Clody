@@ -217,14 +217,21 @@ def delete_message():
 
     message = BMessage.query.filter_by(id=id).first()
 
-    if message is None:
-        return jsonify("Not Found"), 404
-    elif message.author != uid:
-        return jsonify("Forbidden"), 403
-
     branch = Branch.query.filter_by(id=message.branch).first()
     message_id = message.id
     branch_id = message.branch
+
+    if message is None:
+        return jsonify("Not Found"), 404
+
+    if branch.picnic is None:
+        if message.author != uid:
+            return jsonify("Forbidden"), 403
+    else:
+        picnic = Picnic.query.filter_by(id=branch.picnic).first()
+
+        if message.author != uid or uid not in picnic.admins:
+            return jsonify("Forbidden"), 403
 
     db.session.delete(message)
     db.session.commit()

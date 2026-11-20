@@ -2,10 +2,27 @@ import db
 from flask import Blueprint, request, session, jsonify, abort, url_for, redirect
 from db import *
 from ext import *
+from blueprints.branches import branch_summary
 import secrets
 import json
 
 app = Blueprint("picnics", "picnics")
+
+def add_branch_to_user(member, branch_id):
+    data = load_data(member)
+    branches = data.get("branches") or []
+    if branch_id not in branches:
+        branches.append(branch_id)
+    data["branches"] = branches
+    member.data = json.dumps(data)
+
+def remove_branch_from_user(member, branch_id):
+    data = load_data(member)
+    branches = data.get("branches") or []
+    if branch_id in branches:
+        branches.remove(branch_id)
+    data["branches"] = branches
+    member.data = json.dumps(data)
 
 def picnic_summary(picnic, viewer_id=None):
     return {
@@ -16,6 +33,7 @@ def picnic_summary(picnic, viewer_id=None):
         "link": picnic.link,
         "data": json.loads(picnic.data),
         "supports_comments": picnic.comments is not None,
+        "branch": picnic.branch,
         "is_member": viewer_id in (picnic.members or []),
         "is_admin": viewer_id in (picnic.admins or []),
         "is_owner": viewer_id == picnic.owner,
@@ -180,8 +198,9 @@ def edit_picnic():
     comments = request.json.get("support_comments")
     admins = request.json.get("admins")
     description = request.json.get("description")
+    branch = request.json.get("branch")
 
-    if id is None or name is None or comments is None or admins is None or len(name) > 30:
+    if id is None or name is None or comments is None or admins is None or len(name) > 30 or branch is None:
         return jsonify("Bad Request"), 400
 
     if description:
@@ -223,10 +242,43 @@ def edit_picnic():
     elif not comments and picnic.comments is not None:
         picnic.comments = None
 
+    chat_added = None
+    chat_removed = None
+
+    if branch and picnic.branch is None:
+        chat = Branch(name=f"Лавочка пикника {picnic.name}", members=list(picnic.members or []), ispm=False, picnic=picnic.id, owner=uid)
+        db.session.add(chat)
+        db.session.flush()  # assign chat.id before it goes into picnic.branch / members
+        picnic.branch = chat.id
+        for member_id in (picnic.members or []):
+            member = User.query.filter_by(id=member_id).first()
+            if member is not None:
+                add_branch_to_user(member, chat.id)
+        chat_added = chat
+    elif not branch and picnic.branch is not None:
+        chat = Branch.query.filter_by(id=picnic.branch).first()
+        chat_removed = picnic.branch
+        if chat is not None:
+            for member_id in (chat.members or []):
+                member = User.query.filter_by(id=member_id).first()
+                if member is not None:
+                    remove_branch_from_user(member, chat.id)
+            BMessage.query.filter_by(branch=chat.id).delete()
+            db.session.delete(chat)
+        picnic.branch = None
+
     db.session.commit()
 
     for member_id in (picnic.members or []):
         socketio.emit("update_picnic", picnic_summary(picnic, member_id), to=member_id)
+
+    if chat_added is not None:
+        summary = branch_summary(chat_added)
+        for member_id in (chat_added.members or []):
+            socketio.emit("added_branch", summary, to=member_id)
+    if chat_removed is not None:
+        for member_id in (picnic.members or []):
+            socketio.emit("kicked_from_branch", {"id": chat_removed, "name": None}, to=member_id)
 
     return jsonify(picnic_summary(picnic, uid)), 200
 
@@ -260,13 +312,22 @@ def ban_user():
         picnic.members = [m for m in picnic.members if m != ban_id]
 
         banned = User.query.filter_by(id=ban_id).first()
+        chat_id = None
         if banned is not None:
             set_user_picnics(banned, [p for p in user_picnics(banned) if p != picnic.id])
+            if picnic.branch is not None:
+                chat = Branch.query.filter_by(id=picnic.branch).first()
+                if chat is not None:
+                    chat.members = [m for m in (chat.members or []) if m != banned.id]
+                    remove_branch_from_user(banned, chat.id)
+                    chat_id = chat.id
 
         db.session.commit()
 
         send_message(ban_id, f"Привет!\nВы были забанеты на пикнике **{picnic.name}**. Мы не знаем почему так случилось\nВы до сих пор можете просматривать сообщения от данного пикника, но не участвовать или писать комментарии в нём")
         socketio.emit("banned_from_picnic", {"id": picnic.id, "name": picnic.name}, to=ban_id)
+        if chat_id is not None:
+            socketio.emit("kicked_from_branch", {"id": chat_id, "name": None}, to=ban_id)
 
     db.session.commit()
 
@@ -343,9 +404,18 @@ def join_picnic():
     picnic.members = (picnic.members or []) + [user.id]
     set_user_picnics(user, user_picnics(user) + [picnic.id])
 
+    chat = None
+    if picnic.branch is not None:
+        chat = Branch.query.filter_by(id=picnic.branch).first()
+        if chat is not None:
+            chat.members = list(picnic.members or [])
+            add_branch_to_user(user, chat.id)
+
     db.session.commit()
 
     socketio.emit("added_picnic", picnic_summary(picnic, user.id), to=user.id)
+    if chat is not None:
+        socketio.emit("added_branch", branch_summary(chat), to=user.id)
 
     return jsonify(picnic_summary(picnic, user.id)), 200
 
@@ -373,7 +443,18 @@ def leave_picnic():
     picnic.admins = [a for a in (picnic.admins or []) if a != user.id]
     set_user_picnics(user, [p for p in user_picnics(user) if p != picnic.id])
 
+    chat_id = None
+    if picnic.branch is not None:
+        chat = Branch.query.filter_by(id=picnic.branch).first()
+        if chat is not None:
+            chat.members = [m for m in (chat.members or []) if m != user.id]
+            remove_branch_from_user(user, chat.id)
+            chat_id = chat.id
+
     db.session.commit()
+
+    if chat_id is not None:
+        socketio.emit("kicked_from_branch", {"id": chat_id, "name": None}, to=user.id)
 
     return jsonify("Success"), 200
 
@@ -394,11 +475,20 @@ def delete_picnic():
         return jsonify("Forbidden"), 403
 
     members = list(picnic.members or [])
+    chat_id = picnic.branch
 
     for member_id in members:
         member = User.query.filter_by(id=member_id).first()
         if member is not None:
             set_user_picnics(member, [p for p in user_picnics(member) if p != picnic.id])
+            if chat_id is not None:
+                remove_branch_from_user(member, chat_id)
+
+    if chat_id is not None:
+        chat = Branch.query.filter_by(id=chat_id).first()
+        if chat is not None:
+            BMessage.query.filter_by(branch=chat_id).delete()
+            db.session.delete(chat)
 
     Comment.query.filter_by(picnic=picnic.id).delete()
     PMessage.query.filter_by(picnic=picnic.id).delete()
@@ -407,6 +497,8 @@ def delete_picnic():
 
     for member_id in members:
         socketio.emit("deleted_picnic", {"id": id}, to=member_id)
+        if chat_id is not None:
+            socketio.emit("kicked_from_branch", {"id": chat_id, "name": None}, to=member_id)
 
     return jsonify("Success"), 200
 
