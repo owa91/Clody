@@ -220,9 +220,9 @@ class Peer:
         self.ws = ws
         self.pc = pc
         self.published = {}
+        self.raw_tracks = {}
+        self.desired = {}
         self.subscriptions = {}
-        self.renegotiating = False
-        self.pending_renegotiate = False
         self.closed = False
 
     async def send(self, payload):
@@ -237,8 +237,8 @@ class Peer:
 async def _renegotiate(peer):
     if peer.closed:
         return
-    need_audio = sum(1 for (_, kind) in peer.subscriptions.keys() if kind == "audio")
-    need_video = sum(1 for (_, kind) in peer.subscriptions.keys() if kind == "video")
+    need_audio = sum(1 for (_, kind) in peer.desired.keys() if kind == "audio")
+    need_video = sum(1 for (_, kind) in peer.desired.keys() if kind == "video")
     await peer.send({
         "type": "renegotiate",
         "need_audio": need_audio,
@@ -250,17 +250,9 @@ async def _subscribe_peer_to_track(target_peer, source_peer, track):
     if target_peer.closed or target_peer is source_peer:
         return False
     key = (source_peer.user_id, track.kind)
-    if key in target_peer.subscriptions:
+    if target_peer.desired.get(key) is track:
         return False
-    relayed = relay.subscribe(track, buffered=False)
-    sender = target_peer.pc.addTrack(relayed)
-    target_peer.subscriptions[key] = sender
-    await target_peer.send({
-        "type": "track_map",
-        "track_id": relayed.id,
-        "author": source_peer.user_id,
-        "kind": track.kind,
-    })
+    target_peer.desired[key] = track
     return True
 
 
@@ -268,19 +260,22 @@ async def _unsubscribe_peer_from(target_peer, author_id, kind):
     if target_peer.closed:
         return False
     key = (author_id, kind)
-    sender = target_peer.subscriptions.pop(key, None)
-    if sender is None:
-        return False
-    try:
-        target_peer.pc.removeTrack(sender)
-    except Exception:
-        pass
-    await target_peer.send({
-        "type": "track_ended",
-        "author": author_id,
-        "kind": kind,
-    })
-    return True
+    had_desired = target_peer.desired.pop(key, None) is not None
+    t = target_peer.subscriptions.pop(key, None)
+    if t is not None:
+        try:
+            t.sender.replaceTrack(None)
+            t.direction = "inactive"
+        except Exception:
+            pass
+    if had_desired or t is not None:
+        await target_peer.send({
+            "type": "track_ended",
+            "author": author_id,
+            "kind": kind,
+        })
+        return True
+    return False
 
 
 async def _remove_published_track(source_peer, kind):
@@ -445,6 +440,7 @@ async def ws_handler(request):
 
                 @pc.on("track")
                 def on_track(track):
+                    peer.raw_tracks[track.kind] = track
                     peer.published[track.kind] = track
 
                     async def fanout():
@@ -475,8 +471,8 @@ async def ws_handler(request):
                                 continue
                             await _subscribe_peer_to_track(peer, other, track)
 
-                need_audio = sum(1 for (_, kind) in peer.subscriptions.keys() if kind == "audio")
-                need_video = sum(1 for (_, kind) in peer.subscriptions.keys() if kind == "video")
+                need_audio = sum(1 for (_, kind) in peer.desired.keys() if kind == "audio")
+                need_video = sum(1 for (_, kind) in peer.desired.keys() if kind == "video")
                 await peer.send({
                     "type": "joined",
                     "need_audio": need_audio,
@@ -494,6 +490,35 @@ async def ws_handler(request):
                     continue
                 _current_candidate_ip = candidate_ip
                 await peer.pc.setRemoteDescription(RTCSessionDescription(sdp=sdp, type=sdp_type))
+
+                used_transceivers = set(peer.subscriptions.values())
+                for key, track in list(peer.desired.items()):
+                    if key in peer.subscriptions:
+                        continue
+                    _, kind = key
+                    free_t = next(
+                        (
+                            t
+                            for t in peer.pc.getTransceivers()
+                            if t.kind == kind
+                            and t not in used_transceivers
+                            and getattr(t, "_offerDirection", None) in ("sendonly", "sendrecv")
+                        ),
+                        None,
+                    )
+                    if free_t is not None:
+                        relayed = relay.subscribe(track, buffered=False)
+                        free_t.sender.replaceTrack(relayed)
+                        free_t.direction = "sendonly"
+                        peer.subscriptions[key] = free_t
+                        used_transceivers.add(free_t)
+
+                mid_map = {
+                    t.mid: {"author": author_id, "kind": kind}
+                    for (author_id, kind), t in peer.subscriptions.items()
+                    if t.mid is not None
+                }
+                await peer.send({"type": "mid_map", "map": mid_map})
 
                 answer = await peer.pc.createAnswer()
                 await peer.pc.setLocalDescription(answer)
@@ -526,6 +551,18 @@ async def ws_handler(request):
                 kind = data.get("kind")
                 if kind:
                     await _remove_published_track(peer, kind)
+
+            elif mtype == "republish":
+                kind = data.get("kind")
+                track = peer.raw_tracks.get(kind) if kind else None
+                if track is not None:
+                    peer.published[kind] = track
+                    if _can_publish(peer.call_id, peer.user_id, kind):
+                        for other in list(rooms.get(peer.call_id, set())):
+                            if other is not peer:
+                                added = await _subscribe_peer_to_track(other, peer, track)
+                                if added:
+                                    await _renegotiate(other)
     finally:
         if peer is not None:
             await _cleanup_peer(peer)

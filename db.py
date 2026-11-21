@@ -120,6 +120,13 @@ class Polls(db.Model):
     is_picnic = db.Column(db.Boolean(), nullable=False)
     message = db.Column(db.Integer, nullable=False)
 
+class PlannedConf(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    author = db.Column(db.Integer(), nullable=False)
+    settings = db.Column(db.String(), nullable=False)
+    interesting = db.Column(db.String(), nullable=False, default="[]")
+    starts_at = db.Column(db.Integer(), nullable=True)
+
 def reset_online_status():
     changed = False
     for user in User.query.all():

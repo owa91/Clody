@@ -25,7 +25,8 @@ def verify_token(token, user_id, call_id):
     if not token:
         return False
     try:
-        uid, cid, expiry, sig = token.rsplit(":", 3)
+        uid, rest = token.split(":", 1)
+        cid, expiry, sig = rest.rsplit(":", 2)
     except ValueError:
         return False
     if not hmac.compare_digest(sig, _sign(f"{uid}:{cid}:{expiry}")):
