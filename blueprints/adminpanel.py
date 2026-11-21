@@ -39,9 +39,11 @@ def issue():
     message = request.json.get("message")
     rule = request.json.get("rule")
     report_id = request.json.get("report_id")
+    is_picnic = request.json.get("is_picnic")
     type = request.json.get("type")
+    time_to = request.json.get("time_to")
 
-    if user_to_warn is None or message is None or rule is None or report_id is None or type is None:
+    if user_to_warn is None or message is None or rule is None or report_id is None or type is None or is_picnic is None:
         return jsonify("Bad Request"), 400
 
     user = User.query.filter_by(id=uid).first()
@@ -51,27 +53,40 @@ def issue():
 
     if type == 2:
         report = Report.query.filter_by(id=report_id).first()
-        db.session.delete(report)
-        db.session.commit()
+        if report is not None:
+            db.session.delete(report)
+            db.session.commit()
     else:
         user_to_warn = User.query.filter_by(id=user_to_warn).first()
-        message = BMessage.query.filter_by(id=message).first()
+
+        msg_obj = PMessage.query.filter_by(id=message).first() if is_picnic else BMessage.query.filter_by(id=message).first()
 
         if user_to_warn is None:
             return jsonify("This user doesn't exit"), 400
-        elif message is None:
+        elif msg_obj is None:
             return jsonify("This message doesn't exit"), 400
+
+        parsed_time_to = None
+        if time_to is not None and time_to != "":
+            try:
+                parsed_time_to = int(time_to)
+            except (TypeError, ValueError):
+                return jsonify("Bad Request"), 400
 
         data = load_data(user_to_warn)
         warns = data.get("warns") or []
         text = request.json.get("message_text")
         if not isinstance(text, str) or not text.strip():
-            text = message.content if not (message_data(message) or {}).get("enc") else "[зашифрованное сообщение]"
+            if is_picnic:
+                text = msg_obj.content or ""
+            else:
+                text = msg_obj.content if not (message_data(msg_obj) or {}).get("enc") else "[зашифрованное сообщение]"
 
         warns.append({
             "message": text[:2000],
             "rule": rule,
-            "created_at": int(time.time())
+            "created_at": int(time.time()),
+            "time_to": parsed_time_to
         })
         data["warns"] = warns
         user_to_warn.data = json.dumps(data)
@@ -82,13 +97,27 @@ def issue():
 
         send_message(report.author, f"Привет\nВаша жалоба на сообщение от {user_to_warn.display_name} успешно обработана и выполнена\nСпасибо, что помогаете нам быть безопаснее")
 
+        deleted_picnic_msg_id = None
+        picnic_members = []
+        if is_picnic:
+            deleted_picnic_msg_id = msg_obj.id
+            picnic = Picnic.query.filter_by(id=msg_obj.picnic).first()
+            if picnic is not None:
+                picnic_members = list(picnic.members or [])
+            Comment.query.filter_by(message=msg_obj.id).delete()
+
         db.session.delete(report)
-        db.session.delete(message)
+        db.session.delete(msg_obj)
 
         db.session.commit()
 
+        if deleted_picnic_msg_id is not None:
+            for member_id in picnic_members:
+                socketio.emit("delete_pmessage", {"id": deleted_picnic_msg_id}, to=member_id)
+
+        active_count = len(active_warns(data))
         socketio.emit("issued_warn", {"rule": rule}, to=user_to_warn.id)
-        send_message(user_to_warn.id, f"Привет, {user_to_warn.display_name}!\nУ нас грустные новости(\nВам выдали предупреждение за {rule}. Это {len(data["warns"])} из 5. На 5 предупреждении потеряете доступ к аккаунту. Связанное сообщение с этим предупреждением удалено. Вы можете посмотреть ваши предупреждения в Настройки>Общение>Вы и правила\nПредупреждение подлежит к обжалованию. Вы можете добиться удаления предупреждения, если в течение 6 месяцев вы ничего не нарушали\nС уважением,\nМодерация Clody")
+        send_message(user_to_warn.id, f"Привет, {user_to_warn.display_name}!\nУ нас грустные новости(\nВам выдали предупреждение за {rule}. Это {active_count} из 5. На 5 предупреждении потеряете доступ к аккаунту. Связанное сообщение с этим предупреждением удалено. Вы можете посмотреть ваши предупреждения в Настройки>Общение>Вы и правила\nПредупреждение подлежит к обжалованию. Возможно, это предупреждение выдано временно, посмотрите в центре Вы и правила\nС уважением,\nМодерация Clody")
 
     return jsonify("Success"), 200
 
@@ -133,14 +162,15 @@ def issue_picnic():
             warns.append({
                 "message": picnic.name,
                 "rule": rule,
-                "created_at": int(time.time())
+                "created_at": int(time.time()),
             })
 
             data["warns"] = warns
             user_to_warn.data = json.dumps(data)
 
+            active_count = len(active_warns(data))
             socketio.emit("issued_warn", {"rule": rule}, to=user_to_warn.id)
-            send_message(user_to_warn.id,f"Привет, {user_to_warn.display_name}!\nУ нас грустные новости(\nВы были админом на пикнике **{picnic.name}**. Этот пикник был удалён, а вы получили предупреждение по причине **{rule}**\nПикник не подлежит к восстановлению. Это ваше {len(data["warns"])} из 5 предупреждение. На 5 предупреждении вы потеряете доступ к аккаунту. Вы можете отозвать это предупреждение, если вы были добавлены в админы не по своему желанию\nС уважением,\nМодерация Clody")
+            send_message(user_to_warn.id,f"Привет, {user_to_warn.display_name}!\nУ нас грустные новости(\nВы были админом на пикнике **{picnic.name}**. Этот пикник был удалён, а вы получили предупреждение по причине **{rule}**\nПикник не подлежит к восстановлению. Это ваше {active_count} из 5 предупреждение. На 5 предупреждении вы потеряете доступ к аккаунту. Вы можете отозвать это предупреждение, если вы были добавлены в админы не по своему желанию\nС уважением,\nМодерация Clody")
 
         for member in members:
             if member in users_to_warn:
@@ -233,38 +263,56 @@ def send_report():
             return jsonify("Cooldown"), 403
 
     message = request.json.get("message")
+    ispicnic = bool(request.json.get("is_picnic"))
     keys = request.json.get("keys") or []
     epoch = request.json.get("epoch")
 
     if message is None:
         return jsonify("Bad Request"), 400
 
-    message = BMessage.query.filter_by(id=message).first()
-    if message is None:
-        return jsonify("Not Found"), 404
+    if not ispicnic:
+        message = BMessage.query.filter_by(id=message).first()
+        if message is None:
+            return jsonify("Not Found"), 404
 
-    user = User.query.filter_by(id=uid).first()
-    if message.branch not in json.loads(user.data)["branches"]:
-        return jsonify("You aren't in this branch"), 403
+        user = User.query.filter_by(id=uid).first()
+        if message.branch not in json.loads(user.data)["branches"]:
+            return jsonify("You aren't in this branch"), 403
 
-    report_data = {}
-    if keys and isinstance(epoch, int):
-        admin_ids = {a.id for a in User.query.filter_by(isadmin=True).all()}
-        report_data["epoch"] = epoch
-        report_data["keys"] = {
-            str(entry["user"]): entry["wrapped_key"]
-            for entry in keys
-            if isinstance(entry, dict)
-            and entry.get("user") in admin_ids
-            and isinstance(entry.get("wrapped_key"), str)
-            and len(entry["wrapped_key"]) <= 4096
+        report_data = {}
+        if keys and isinstance(epoch, int):
+            admin_ids = {a.id for a in User.query.filter_by(isadmin=True).all()}
+            report_data["epoch"] = epoch
+            report_data["keys"] = {
+                str(entry["user"]): entry["wrapped_key"]
+                for entry in keys
+                if isinstance(entry, dict)
+                and entry.get("user") in admin_ids
+                and isinstance(entry.get("wrapped_key"), str)
+                and len(entry["wrapped_key"]) <= 4096
+            }
+
+        report = Report(message=message.id, author=uid, data=json.dumps(report_data))
+        db.session.add(report)
+        db.session.commit()
+
+        cooldown[uid] = time.time()+3600
+    else:
+        message = PMessage.query.filter_by(id=message).first()
+        if message is None:
+            return jsonify("Not Found"), 404
+
+        report_data = {
+            "author": message.author,
+            "picnic": message.picnic,
         }
 
-    report = Report(message=message.id, author=uid, data=json.dumps(report_data))
-    db.session.add(report)
-    db.session.commit()
+        report = Report(message=message.id, author=uid, data=json.dumps(report_data), is_picnic=True)
+        db.session.add(report)
+        db.session.commit()
 
-    cooldown[uid] = time.time()+3600
+        cooldown[uid] = time.time() + 3600
+
     return jsonify("Success"), 200
 
 @app.route("/api/picnic/report", methods=["POST"])
@@ -312,18 +360,36 @@ def get_reports():
     preports = PicnicReport.query.all()
 
     for report in reports:
-        report_data = json.loads(report.data)
-        message = BMessage.query.filter_by(id=report.message).first()
-
-        data["branches"].append({
-            "id": report.id,
-            "author": report.author,
-            "message": report.message,
-            "branch": message.branch if message else None,
-            "wrapped_key": (report_data.get("keys") or {}).get(str(uid)),
-            "epoch": report_data.get("epoch"),
-            "data": report_data,
-        })
+        report_data = json.loads(report.data) if report.data else {}
+        if report.is_picnic:
+            message = PMessage.query.filter_by(id=report.message).first()
+            picnic_id = message.picnic if message else report_data.get("picnic")
+            picnic = Picnic.query.filter_by(id=picnic_id).first() if picnic_id is not None else None
+            data["branches"].append({
+                "id": report.id,
+                "author": report.author,
+                "message": report.message,
+                "is_picnic": True,
+                "picnic": picnic_id,
+                "picnic_name": picnic.name if picnic else None,
+                "message_author": message.author if message else report_data.get("author"),
+                "content": message.content if message else None,
+                "created_at": message.created_at if message else None,
+                "cdn": (message.cdn or []) if message else [],
+                "data": report_data,
+            })
+        else:
+            message = BMessage.query.filter_by(id=report.message).first()
+            data["branches"].append({
+                "id": report.id,
+                "author": report.author,
+                "message": report.message,
+                "is_picnic": False,
+                "branch": message.branch if message else None,
+                "wrapped_key": (report_data.get("keys") or {}).get(str(uid)),
+                "epoch": report_data.get("epoch"),
+                "data": report_data,
+            })
 
     for report in preports:
         picnic = Picnic.query.filter_by(id=report.picnic_id).first()

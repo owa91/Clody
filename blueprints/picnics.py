@@ -161,7 +161,7 @@ def create_picnic():
     user = User.query.filter_by(id=uid).first()
     data = load_data(user)
 
-    if len(data.get("warns") or []) > 2:
+    if len(active_warns(data)) > 2:
         return jsonify("You have 3 or more warns"), 403
 
     picnic = Picnic(

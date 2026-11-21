@@ -10,7 +10,7 @@ app = Blueprint("bcalls", "bcalls")
 calls = {}
 in_call = []
 servers = {
-    "Moscow, RU": "moscow.clody.lol",
+    "!Moscow, RU": "moscow.clody.lol",
     "Tel Aviv, IS": "israil.clody.lol"
 }
 

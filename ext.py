@@ -20,6 +20,19 @@ def load_data(user):
     except (TypeError, ValueError):
         return {}
 
+def is_warn_active(warn, now=None):
+    if now is None:
+        now = time.time()
+    time_to = warn.get("time_to") if isinstance(warn, dict) else None
+    if time_to is None:
+        return True
+    return time_to > now
+
+def active_warns(data, now=None):
+    if now is None:
+        now = time.time()
+    return [w for w in (data.get("warns") or []) if is_warn_active(w, now)]
+
 def check_session(session, allow_unverified=False, header_authorization: str=None, allow_bots=True, allow_bans=False):
     if header_authorization and allow_bots:
         if len(header_authorization.split()) != 2:
@@ -51,7 +64,7 @@ def check_session(session, allow_unverified=False, header_authorization: str=Non
 
     if not allow_unverified and data.get("email") is None:
         return False
-    elif len(data.get("warns") or []) >= 5 and not allow_bans:
+    elif len(active_warns(data)) >= 5 and not allow_bans:
         return False
 
     return session["user"]["id"]

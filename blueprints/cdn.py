@@ -9,7 +9,7 @@ import os
 app = Blueprint("cdn", "cdn")
 
 MAX_FILES_PER_MESSAGE = 10
-INLINE_OK = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".mp4", ".webm"}
+INLINE_OK = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".mp4", ".webm", ".ogg"}
 
 def safe_send(directory, filename):
     ext = os.path.splitext(filename)[1].lower()

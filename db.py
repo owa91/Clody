@@ -88,6 +88,7 @@ class Comment(db.Model):
 class Report(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     message = db.Column(db.Integer, nullable=False)
+    is_picnic = db.Column(db.Boolean(), nullable=False, default=False)
     data = db.Column(db.String(), nullable=False, default="{}")
     author = db.Column(db.Integer(), nullable=False)
 
@@ -154,6 +155,10 @@ def migrate_columns():
     branch_cols = {c["name"] for c in inspector.get_columns("branch")}
     if "picnic" not in branch_cols:
         db.session.execute(text('ALTER TABLE branch ADD COLUMN picnic INTEGER'))
+
+    report_cols = {c["name"] for c in inspector.get_columns("report")}
+    if "is_picnic" not in report_cols:
+        db.session.execute(text('ALTER TABLE report ADD COLUMN is_picnic BOOLEAN NOT NULL DEFAULT 0'))
 
     db.session.commit()
 

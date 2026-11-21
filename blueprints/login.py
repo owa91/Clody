@@ -323,8 +323,9 @@ def connect(data):
             emit("verification_required")
             return
 
-        if len(data["warns"]) >= 5:
-            emit("banned", data["warns"])
+        active = active_warns(data)
+        if len(active) >= 5:
+            emit("banned", active)
             return
 
         data["online"] = True
@@ -394,7 +395,7 @@ def session_state():
     logged_out_at = data.get("logout_devices_at")
     if logged_out_at is not None and logged_out_at >= session["user"]["login_at"]:
         return jsonify(anonymous), 200
-    elif len(data.get("warns") or []) >= 5:
+    elif len(active_warns(data)) >= 5:
         anonymous["banned"] = True
         return jsonify(anonymous), 200
 
