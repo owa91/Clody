@@ -10,7 +10,6 @@ import os
 import requests
 import random
 import re
-import resend
 from ua_parser import user_agent_parser
 
 load_dotenv()
@@ -26,8 +25,6 @@ MAX_ATTEMPTS = 5
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s.]+\.[^@\s]+$")
 
-resend.api_key = os.getenv("EMAIL_API_KEY")
-
 def new_code():
     return f"{random.randint(0, 9999):04d}"
 
@@ -36,18 +33,6 @@ def codes_match(stored, given):
 
 def entry_valid(entry):
     return entry is not None and entry["expires_at"] >= time.time()
-
-def send_email(to, subject, template, **context):
-    try:
-        resend.Emails.send({
-            "from": "noreply@clody.lol",
-            "to": to,
-            "subject": subject,
-            "html": render_template(template, **context),
-        })
-        return True
-    except Exception:
-        return False
 
 def describe_device(user_agent):
     if not user_agent:
@@ -129,11 +114,14 @@ def confirm_email():
 
     data["email"] = entry["email"]
     data["logout_devices_at"] = int(time.time())
+
+    id = set_device(data, describe_device(request.headers.get("User-Agent")), request.remote_addr)
+
     user.data = json.dumps(data)
     db.session.commit()
     del email_codes[user.id]
 
-    session["user"] = {"id": user.id, "login_at": time.time() + 1}
+    session["user"] = {"id": user.id, "login_at": time.time() + 1, "device_id": id}
     session.permanent = True
 
     return jsonify("Success"), 200
@@ -254,8 +242,26 @@ def login():
 
     del logins[username]
 
+    data = load_data(user)
+
+    dev_name = describe_device(request.headers.get("User-Agent"))
+    not_new_device = False
+    id_d = None
+    for id, device in (data.get("devices") or {}).items():
+        if isinstance(device, dict) and device.get("name") == dev_name and device.get("ip") == request.remote_addr:
+            not_new_device = True
+            id_d = id
+            break
+
+    if not not_new_device:
+        id_d = set_device(data, dev_name, request.remote_addr)
+        user.data = json.dumps(data)
+        db.session.commit()
+
+        send_email(data.get("email"), "Обнаружены подозрительные действия", "danger_actions.html", username=username, actions=f"Вход с нового устройства: {request.remote_addr}")
+
     session.permanent = True
-    session["user"] = {"id": user.id, "login_at": time.time()}
+    session["user"] = {"id": user.id, "login_at": time.time(), "device_id": id_d}
 
     return jsonify("Success"), 200
 

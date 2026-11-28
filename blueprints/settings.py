@@ -25,6 +25,7 @@ def get_settings():
         "description": data.get("description") or "",
         "color": data.get("color") or "",
         "thought": data.get("thought") or "",
+        "devices": data.get("devices")
     }), 200
 
 DESCRIPTION_MAX = 300
@@ -89,11 +90,15 @@ def logout_devices():
 
     data = load_data(user)
     data["logout_devices_at"] = int(time.time())
+    data["devices"] = {}
     user.data = json.dumps(data)
 
     db.session.commit()
 
     socketio.emit("logout", to=uid)
+
+    send_email(data.get("email"), "Обнаружены подозрительные действия", "danger_actions.html", username=user.username,
+               actions=f"Выход из всех устройств(включая устройство, которое выполнило это действие)")
 
     return jsonify("Success"), 200
 

@@ -127,6 +127,11 @@ class PlannedConf(db.Model):
     interesting = db.Column(db.String(), nullable=False, default="[]")
     starts_at = db.Column(db.Integer(), nullable=True)
 
+class Device(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    account = db.Column(db.Integer(), nullable=True)
+    ip = db.Column(db.String(), nullable=False)
+
 def reset_online_status():
     changed = False
     for user in User.query.all():

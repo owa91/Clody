@@ -3,11 +3,20 @@ from werkzeug.security import check_password_hash
 from flask_socketio import SocketIO
 from db import *
 import json
+import resend
+from dotenv import load_dotenv
+import os
+from flask import render_template
+import random
+
+load_dotenv()
 
 socketio = SocketIO()
 
 token_p_avatars = {}
 token_b_cdn = {}
+
+resend.api_key = os.getenv("EMAIL_API_KEY")
 
 def init_app(app):
     socketio.init_app(app)
@@ -154,3 +163,26 @@ def send_message(id, message):
         },
         to=id,
     )
+
+def send_email(to, subject, template, **context):
+    try:
+        resend.Emails.send({
+            "from": "noreply@clody.lol",
+            "to": to,
+            "subject": subject,
+            "html": render_template(template, **context),
+        })
+        return True
+    except Exception:
+        return False
+
+def set_device(data, name, ip, id=None):
+    if data.get("devices") is None:
+        data["devices"] = {}
+
+    if id is None:
+        id = str(random.randint(100,99999999))
+        data["devices"][id] = {"name": name, "ip": ip}
+        return id
+    else:
+        data["devices"][id] = None

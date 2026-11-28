@@ -169,12 +169,29 @@ def reset_password():
     data = load_data(user)
     data["auth_v"] = 2
     data["logout_devices_at"] = int(time.time())
+    dev_name = describe_device(request.headers.get("User-Agent"))
+    not_new_device = False
+    id_d = None
+    for id, device in (data.get("devices") or {}).items():
+        if isinstance(device, dict) and device.get("name") == dev_name and device.get("ip") == request.remote_addr:
+            not_new_device = True
+            id_d = id
+            break
+
+    if not not_new_device:
+        id_d = set_device(data, dev_name, request.remote_addr)
+        user.data = json.dumps(data)
+        db.session.commit()
+
+        send_email(data.get("email"), "Обнаружены подозрительные действия", "danger_actions.html", username=username,
+                   actions=f"Вход с нового устройства: {request.remote_addr}\nСмена пароля")
+
     user.data = json.dumps(data)
 
     db.session.commit()
     del recoveries[username]
 
     session.permanent = True
-    session["user"] = {"id": user.id, "login_at": time.time() + 1}
+    session["user"] = {"id": user.id, "login_at": time.time() + 1, "device_id": id_d}
 
     return jsonify({"lost_history": entry["verified"] == "email"}), 200

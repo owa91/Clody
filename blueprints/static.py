@@ -3,8 +3,6 @@ import os
 
 app = Blueprint("static", "static", static_folder="static")
 
-# /favicon.ico is served from app.py (root favicon.ico) — one route per rule.
-
 @app.route("/app/", defaults={"path": ""})
 @app.route("/app/<path:path>")
 def spa(path):
