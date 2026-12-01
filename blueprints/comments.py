@@ -95,12 +95,21 @@ def create_comment():
     message, picnic = picnic_of_message(message_id)
     if message is None or picnic is None:
         return jsonify("Message has not found"), 404
-    elif picnic.comments is None:
+
+    data = json.loads(picnic.data)
+
+    muted_map = data.get("muted") or {}
+    muted_until = muted_map.get(str(uid))
+    if muted_until is None:
+        muted_until = muted_map.get(uid)
+    if picnic.comments is None:
         return jsonify("Comments are disabled"), 403
     elif uid in (picnic.bans or []):
         return jsonify("You are banned"), 403
     elif uid not in (picnic.members or []):
         return jsonify("You need to be member to send comments"), 403
+    elif (muted_until or 0) > time.time():
+        return jsonify("You are muted"), 403
 
     if answer_to is not None:
         parent = Comment.query.filter_by(id=answer_to).first()

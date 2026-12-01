@@ -1,0 +1,2220 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="description" content="Clody — общайтесь в зашифрованных лавочках, проводите встречи безграничного масштаба и ведите новостные пикники." />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <link rel="preload" as="image" href="/app/decorations/rules/1.png" fetchpriority="high" />
+  <title>Clody — Общайтесь, проводите встречи, публикуйте новости</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Nunito:wght@700;800;900&family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      /* Exact Clody Messenger Design Tokens (from frontend/src/index.css) */
+      --neutral-950: #08080a;
+      --neutral-900: #0e0e12;
+      --neutral-800: #16161c;
+      --neutral-700: #1f1f27;
+
+      --purple-600: #5f2fb0;
+      --purple-500: #7c3aed;
+      --purple-400: #9d5cf0;
+      --purple-300: #c4a3f5;
+      --purple-100: #efe6ff;
+
+      --danger: #ff6b8a;
+      --online: #22c55e;
+      --blue: #3b82f6;
+      --amber: #f59e0b;
+
+      --text-primary: #ededef;
+      --text-muted: #8e909a;
+
+      --bg-deep: #08080a;
+      --bg-stage: #0e0d14;
+
+      --font-display: 'Nunito', 'Onest', sans-serif;
+      --font-body: 'Onest', 'Inter', system-ui, -apple-system, sans-serif;
+      --font-ui: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      border: none;
+      outline: none;
+    }
+
+    html {
+      background-color: var(--bg-deep);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg-deep);
+      overflow-x: clip;
+      line-height: 1.6;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    :focus-visible {
+      box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.45);
+      border-radius: 10px;
+    }
+
+    /* Soft Scroll Progress Ribbon */
+    .scroll-ribbon {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      z-index: 100;
+      background: linear-gradient(90deg, var(--purple-500), var(--blue), var(--amber));
+      transform-origin: left center;
+      transform: scaleX(0);
+      pointer-events: none;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      @supports (animation-timeline: scroll()) {
+        @keyframes fillRibbon {
+          to { transform: scaleX(1); }
+        }
+        .scroll-ribbon {
+          animation: fillRibbon auto linear forwards;
+          animation-timeline: scroll();
+        }
+      }
+    }
+
+    .container {
+      width: min(1220px, calc(100% - 40px));
+      margin-inline: auto;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* ---- Header --------------------------------------------------------- */
+    .topbar {
+      position: fixed;
+      top: 16px;
+      left: 0;
+      right: 0;
+      z-index: 60;
+      pointer-events: none;
+    }
+
+    .topbar-inner {
+      pointer-events: auto;
+      width: min(1220px, calc(100% - 32px));
+      margin-inline: auto;
+      height: 60px;
+      padding: 0 10px 0 20px;
+      border-radius: 999px;
+      background: rgba(14, 14, 18, 0.78);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: background-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .topbar-inner.scrolled {
+      background: rgba(18, 18, 24, 0.92);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.68);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 22px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: var(--purple-500);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35);
+    }
+
+    .brand-icon svg {
+      width: 19px;
+      height: 19px;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ---- Buttons (Zero border) ------------------------------------------ */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      height: 50px;
+      padding: 0 26px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 15px;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 0.2s ease, box-shadow 0.2s ease, transform 0.14s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-sm {
+      height: 40px;
+      padding: 0 18px;
+      font-size: 14px;
+    }
+
+    .btn-primary {
+      background: var(--purple-500);
+      color: #fff;
+      box-shadow: 0 8px 24px rgba(124, 58, 237, 0.34);
+    }
+
+    .btn-primary:hover {
+      background: #8b4ff5;
+      box-shadow: 0 12px 30px rgba(124, 58, 237, 0.48);
+    }
+
+    .btn-soft {
+      background: var(--neutral-700);
+      color: var(--text-primary);
+    }
+
+    .btn-soft:hover {
+      background: #292934;
+    }
+
+    .btn svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    /* ---- Shared Story Typography ---------------------------------------- */
+    .story-title {
+      margin: 0 0 16px;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: clamp(2.15rem, 4.1vw, 3.45rem);
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+    }
+
+    .story-text {
+      margin: 0;
+      font-size: clamp(1.02rem, 1.3vw, 1.16rem);
+      color: var(--text-muted);
+      line-height: 1.62;
+      max-width: 50ch;
+    }
+
+    /* =====================================================================
+       PART 1: HERO — "Общайтесь, проводите встречи, публикуйте новости"
+       ===================================================================== */
+    .part-hero {
+      position: relative;
+      min-height: 100dvh;
+      padding: 122px 0 68px;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 65% 52% at 50% 74%, rgba(124, 58, 237, 0.2) 0%, transparent 70%),
+        var(--bg-deep);
+    }
+
+    .hero-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 28px;
+    }
+
+    .hero-copy {
+      max-width: 820px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .hero-copy .story-title {
+      font-size: clamp(2.45rem, 5.2vw, 4.25rem);
+      margin-bottom: 16px;
+    }
+
+    .hero-copy .story-text {
+      max-width: 58ch;
+      margin-bottom: 28px;
+    }
+
+    .cta-pair {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .mascots-hero-stage {
+      position: relative;
+      width: min(920px, 100%);
+      margin-top: 6px;
+    }
+
+    .mascots-hero-img {
+      width: 100%;
+      filter: drop-shadow(0 28px 60px rgba(0, 0, 0, 0.68));
+    }
+
+    /* =====================================================================
+       STORY SPLIT SECTIONS (Parts 2, 3, 4, 4.5)
+       ===================================================================== */
+    .story-section {
+      position: relative;
+      padding: 112px 0;
+      overflow: hidden;
+    }
+
+    .story-section.alt-bg {
+      background: var(--bg-stage);
+    }
+
+    .story-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 60px;
+      align-items: center;
+    }
+
+    .story-grid.reverse .story-copy {
+      order: 2;
+    }
+
+    .story-grid.reverse .story-art {
+      order: 1;
+    }
+
+    .story-art {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .mascot-card-img {
+      width: 100%;
+      max-width: 580px;
+      filter: drop-shadow(0 24px 54px rgba(0, 0, 0, 0.62));
+    }
+
+    /* =====================================================================
+       AUTHENTIC CLODY MESSENGER UI PREVIEWS (1:1 from frontend/src)
+       ===================================================================== */
+    .clody-ui-surface {
+      margin-top: 26px;
+      width: 100%;
+      max-width: 472px;
+      font-family: var(--font-ui);
+      text-align: left;
+      border-radius: 16px;
+      background: var(--neutral-900);
+      padding: 14px 16px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5), 0 16px 40px rgba(0, 0, 0, 0.48);
+    }
+
+    /* Exact Clody Avatar (Avatar.jsx + Avatar.css) */
+    .clody-avatar {
+      position: relative;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .clody-avatar.online {
+      box-shadow: 0 0 0 2px var(--online);
+    }
+
+    /* ---- 1:1 Лавочка (ChatThread.jsx + ChatThread.css) ------------------ */
+    .clody-chat-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .clody-chat-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(8, 10, 16, 0.78);
+      border-radius: 12px;
+      padding: 6px 12px;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .clody-mode-tabs {
+      display: inline-flex;
+      background: var(--neutral-800);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .clody-mode-tab {
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+
+    .clody-mode-tab.active {
+      background: var(--purple-500);
+      color: #fff;
+    }
+
+    .clody-call-banner {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 12px;
+      margin-bottom: 12px;
+      border-radius: 10px;
+      background: rgba(124, 58, 237, 0.16);
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .clody-call-avatars {
+      display: flex;
+    }
+
+    .clody-call-avatars .clody-avatar + .clody-avatar {
+      margin-left: -7px;
+      box-shadow: 0 0 0 2px var(--neutral-900);
+    }
+
+    .clody-call-banner-text {
+      flex: 1;
+    }
+
+    .clody-call-join {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border-radius: 8px;
+      padding: 5px 11px;
+      background: var(--purple-500);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .clody-messages {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .chat-message {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .chat-message-body {
+      min-width: 0;
+      max-width: 82%;
+    }
+
+    .chat-message-meta {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 3px;
+    }
+
+    .chat-message-author {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .chat-message-time {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .chat-message-content {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.45;
+      background: var(--neutral-800);
+      color: var(--text-primary);
+      border-radius: 12px;
+      border-top-left-radius: 6px;
+      padding: 8px 12px;
+      width: fit-content;
+    }
+
+    .chat-message.mine .chat-message-content {
+      background: var(--purple-600);
+    }
+
+    .chat-message-locked {
+      display: none;
+      align-items: center;
+      gap: 7px;
+      margin: 2px 0 0;
+      font-size: 13px;
+      font-style: italic;
+      color: var(--text-muted);
+    }
+
+    .chat-message-locked svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      opacity: 0.82;
+    }
+
+    .clody-chat-demo.is-locked .chat-message-content {
+      display: none;
+    }
+
+    .clody-chat-demo.is-locked .chat-message-locked {
+      display: inline-flex;
+    }
+
+    .clody-chat-demo.is-locked .clody-call-banner {
+      opacity: 0.55;
+    }
+
+    /* ---- 1:1 Пикник Post & Anonymous Comment (PicnicFeed + CommentsSection) */
+    .picnic-post-card {
+      margin-top: 26px;
+      width: 100%;
+      max-width: 472px;
+      font-family: var(--font-ui);
+      text-align: left;
+      padding: 13px 15px;
+      border-radius: 12px;
+      background: var(--neutral-800);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5), 0 16px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .picnic-post-head {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 8px;
+    }
+
+    .picnic-post-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .picnic-post-author {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .picnic-verified {
+      color: var(--purple-400);
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    .picnic-post-time {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .picnic-post-views {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .picnic-post-views svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    .picnic-post-content {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--text-primary);
+    }
+
+    /* Exact Reactions (Reactions.css) */
+    .reactions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      margin-top: 8px;
+    }
+
+    .reaction-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px 3px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition: background-color 140ms ease, color 140ms ease, transform 140ms ease;
+    }
+
+    .reaction-chip:hover {
+      background: rgba(255, 255, 255, 0.12);
+      transform: translateY(-1px);
+    }
+
+    .reaction-chip.mine {
+      background: rgba(124, 58, 237, 0.28);
+      color: var(--purple-100);
+    }
+
+    /* Exact Twemoji styling (from frontend/src/index.css + Reactions.jsx) */
+    img.twemoji {
+      width: 1.3em;
+      height: 1.3em;
+      vertical-align: -0.25em;
+      margin: 0 0.03em;
+      display: inline-block;
+      object-fit: contain;
+    }
+
+    .reaction-chip img.twemoji {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      vertical-align: middle;
+    }
+
+    /* Exact CommentsSection (CommentsSection.css) */
+    .comments {
+      margin-top: 10px;
+      padding-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .comments-anon-banner {
+      background: rgba(124, 58, 237, 0.14);
+      color: #d6ccff;
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 8px;
+    }
+
+    .comment {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    .comment-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .comment-meta {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .comment-author {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .comment-time {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .comment-content {
+      margin: 2px 0;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--text-primary);
+    }
+
+    .comment-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 3px;
+    }
+
+    .comment-action-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--text-muted);
+      font-size: 11.5px;
+    }
+
+    .comment-action-item.liked {
+      color: var(--purple-300);
+    }
+
+    .comment-action-item svg {
+      width: 13px;
+      height: 13px;
+    }
+
+    /* ---- 1:1 Встреча (ConfRoom.jsx + ConfRoom.css) ---------------------- */
+    .conf-preview {
+      margin-top: 26px;
+      width: 100%;
+      max-width: 472px;
+      font-family: var(--font-ui);
+      text-align: left;
+      border-radius: 16px;
+      background: #0a0f1a;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5), 0 16px 40px rgba(0, 0, 0, 0.48);
+    }
+
+    .conf-room-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(18, 28, 46, 0.76);
+    }
+
+    .conf-room-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .conf-room-name {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .conf-room-type-tag {
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+    }
+
+    .conf-room-count-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      font-size: 11.5px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .conf-room-count-pill svg {
+      width: 13px;
+      height: 13px;
+    }
+
+    .conf-stage-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .conf-speaker-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px 10px;
+      border-radius: 14px;
+      background: rgba(30, 41, 59, 0.48);
+    }
+
+    .conf-speaker-card.speaking {
+      box-shadow: 0 0 24px rgba(16, 185, 129, 0.34);
+    }
+
+    .conf-speaker-avatar-wrap {
+      position: relative;
+      border-radius: 50%;
+    }
+
+    .conf-speaker-card.speaking .conf-speaker-avatar-wrap {
+      box-shadow: 0 0 18px rgba(52, 211, 153, 0.65);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .conf-speaker-card.speaking .conf-speaker-avatar-wrap {
+        animation: speakPulse 1.9s ease-in-out infinite;
+      }
+    }
+
+    @keyframes speakPulse {
+      0%, 100% { box-shadow: 0 0 10px rgba(52, 211, 153, 0.35); }
+      50% { box-shadow: 0 0 22px rgba(52, 211, 153, 0.8); }
+    }
+
+    .conf-speaker-muted {
+      position: absolute;
+      right: -2px;
+      bottom: -2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--danger);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .conf-speaker-muted svg {
+      width: 11px;
+      height: 11px;
+    }
+
+    .conf-speaker-name {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #f1f5f9;
+    }
+
+    .conf-admin-icon {
+      color: #38bdf8;
+      width: 14px;
+      height: 14px;
+    }
+
+    .conf-audience-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: rgba(245, 158, 11, 0.16);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    .conf-audience-row span:nth-child(2) {
+      flex: 1;
+    }
+
+    .conf-hand-badge {
+      color: #fbbf24;
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    .conf-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: rgba(11, 18, 32, 0.9);
+    }
+
+    .conf-ctrl-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: rgba(30, 41, 59, 0.78);
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .conf-ctrl-btn svg {
+      width: 13px;
+      height: 13px;
+    }
+
+    .conf-ctrl-btn.on {
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+    }
+
+    .conf-ctrl-btn.active {
+      background: #0ea5e9;
+      color: #082f49;
+      font-weight: 700;
+    }
+
+    .conf-ctrl-btn.hand-on {
+      background: rgba(245, 158, 11, 0.24);
+      color: #fde68a;
+    }
+
+    .conf-ctrl-btn.leave {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    /* =====================================================================
+       PART 4.5: 3D EUROPE VOICE-SERVERS GLOBE (Country Borders, Zero Grid)
+       ===================================================================== */
+    .globe-scene {
+      position: relative;
+      width: min(540px, 100%);
+      aspect-ratio: 1 / 1;
+      display: grid;
+      place-items: center;
+    }
+
+    .globe-glow {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(124, 58, 237, 0.28) 0%, rgba(59, 130, 246, 0.09) 46%, transparent 70%);
+      pointer-events: none;
+    }
+
+    #europe-globe {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: pan-y;
+    }
+
+    #europe-globe:active {
+      cursor: grabbing;
+    }
+
+    .globe-labels {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .globe-pin {
+      position: absolute;
+      left: 0;
+      top: 0;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: #13131a;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      will-change: transform, opacity;
+    }
+
+    .globe-pin::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--online);
+      box-shadow: 0 0 8px var(--online);
+      flex-shrink: 0;
+    }
+
+    /* =====================================================================
+       PART 5: FINALE — "Добро пожаловать в новую эру общения"
+       ===================================================================== */
+    .part-finale {
+      position: relative;
+      padding: 124px 0 0;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 70% 60% at 50% 100%, rgba(124, 58, 237, 0.25) 0%, transparent 70%),
+        var(--bg-stage);
+    }
+
+    #finale-snow {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .finale-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      position: relative;
+      z-index: 2;
+    }
+
+    .finale-box .story-title {
+      max-width: 18ch;
+      margin-bottom: 14px;
+    }
+
+    .finale-box .story-text {
+      margin-bottom: 30px;
+    }
+
+    .welcome-mascots {
+      width: min(680px, 100%);
+      margin-top: 28px;
+      filter: drop-shadow(0 20px 54px rgba(0, 0, 0, 0.65));
+      transform-origin: bottom center;
+    }
+
+    .site-footer {
+      background: var(--bg-deep);
+      padding: 28px 0;
+      position: relative;
+      z-index: 3;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 22px;
+    }
+
+    .footer-links a:hover {
+      color: var(--text-primary);
+    }
+
+    /* ---- Native Scroll-Driven Entry Reveal + Fallback ------------------- */
+    @media (prefers-reduced-motion: no-preference) {
+      @supports ((animation-timeline: view()) and (animation-range: entry)) {
+        @keyframes softIn {
+          from {
+            opacity: 0;
+            transform: translate3d(0, 32px, 0) scale(0.975);
+          }
+          to {
+            opacity: 1;
+            transform: translate3d(0, 0, 0) scale(1);
+          }
+        }
+
+        .scroll-in {
+          animation: softIn auto linear backwards;
+          animation-timeline: view();
+          animation-range: entry 8% cover 28%;
+        }
+      }
+    }
+
+    /* ---- Mobile Adaptation ---------------------------------------------- */
+    @media (max-width: 920px) {
+      .story-grid {
+        grid-template-columns: 1fr;
+        gap: 40px;
+        text-align: center;
+      }
+
+      .story-copy {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      .story-grid.reverse .story-copy {
+        order: 1;
+      }
+
+      .story-grid.reverse .story-art {
+        order: 2;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .part-hero {
+        padding: 104px 0 48px;
+      }
+
+      .story-section {
+        padding: 80px 0;
+      }
+
+      .clody-chat-head {
+        flex-wrap: wrap;
+      }
+
+      .globe-pin {
+        font-size: 10.5px;
+        padding: 4px 9px;
+        gap: 5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="scroll-ribbon" aria-hidden="true"></div>
+
+  <!-- Header -->
+  <header class="topbar">
+    <nav class="topbar-inner" id="topbar-inner" aria-label="Шапка сайта">
+      <a href="#top" class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M4 12c0-4.418 3.582-8 8-8s8 3.582 8 8-3.582 8-8 8c-1.05 0-2.052-.202-2.97-.57L4 20l1.204-4.51A7.96 7.96 0 0 1 4 12Z"/>
+          </svg>
+        </span>
+        <span>Clody</span>
+      </a>
+
+      <div class="topbar-actions">
+        <a href="/app/login" class="btn btn-soft btn-sm">Войти</a>
+        <a href="/app/Clody-Setup-3.5.5.exe" download="Clody-Setup-3.5.5.exe" class="btn btn-primary btn-sm">Скачать</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="top">
+    <!-- ===================================================================
+         ЧАСТЬ 1: Общайтесь, проводите встречи, публикуйте новости
+         =================================================================== -->
+    <section class="part-hero">
+      <div class="container hero-stack">
+        <div class="hero-copy">
+          <h1 class="story-title js-hero-anim">
+            Общайтесь, проводите встречи, публикуйте новости
+          </h1>
+          <p class="story-text js-hero-anim">
+            С Clody вы можете проводить встречи безграничного масштаба, общаться с вашими сторонниками или публиковать новости, допустим, вашего города
+          </p>
+          <div class="cta-pair js-hero-anim">
+            <a href="/app/login" class="btn btn-primary">
+              <span>Открыть в браузере</span>
+            </a>
+            <a href="/app/Clody-Setup-3.5.5.exe" download="Clody-Setup-3.5.5.exe" class="btn btn-soft">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 4v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/>
+              </svg>
+              <span>Скачать для Windows</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="mascots-hero-stage js-hero-stage">
+          <img
+            class="mascots-hero-img"
+            src="/app/decorations/rules/1.png"
+            alt="Четыре маскота Clody общаются вместе"
+            width="1672"
+            height="941"
+            fetchpriority="high"
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         ЧАСТЬ 2: Аккуратно, тут шифрация!
+         =================================================================== -->
+    <section class="story-section alt-bg">
+      <div class="container story-grid">
+        <div class="story-copy scroll-in">
+          <h2 class="story-title">Аккуратно, тут шифрация!</h2>
+          <p class="story-text">
+            Даже модераторы не узнают о чём вы общались с другими пользователями в лавочках и в голосовых звонках благодаря шифрации
+          </p>
+
+          <!-- 1:1 Лавочка из Clody (ChatThread.jsx) -->
+          <div class="clody-ui-surface clody-chat-demo" id="clody-chat-demo">
+            <div class="clody-chat-head">
+              <span class="clody-chat-title">Вечерняя прогулка</span>
+              <div class="clody-mode-tabs" role="tablist" aria-label="Режим просмотра лавочки">
+                <button type="button" class="clody-mode-tab active" data-lock="0">Участники</button>
+                <button type="button" class="clody-mode-tab" data-lock="1">Без ключа</button>
+              </div>
+            </div>
+
+            <div class="clody-call-banner">
+              <div class="clody-call-avatars" aria-hidden="true">
+                <span class="clody-avatar" style="width:22px;height:22px;font-size:9.5px;background:#7c3aed;">МИ</span>
+                <span class="clody-avatar" style="width:22px;height:22px;font-size:9.5px;background:#0ea5e9;">АЛ</span>
+              </div>
+              <span class="clody-call-banner-text">В звонке: 2</span>
+              <span class="clody-call-join">Войти</span>
+            </div>
+
+            <div class="clody-messages">
+              <div class="chat-message">
+                <span class="clody-avatar online" style="width:32px;height:32px;font-size:12px;background:#7c3aed;">МИ</span>
+                <div class="chat-message-body">
+                  <div class="chat-message-meta">
+                    <span class="chat-message-author">Мира</span>
+                    <span class="chat-message-time">20:14</span>
+                  </div>
+                  <p class="chat-message-content">Встречаемся в парке у фонтана?</p>
+                  <p class="chat-message-locked">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                    </svg>
+                    Сообщение зашифровано — нужен ключ этого аккаунта
+                  </p>
+                </div>
+              </div>
+
+              <div class="chat-message mine">
+                <span class="clody-avatar online" style="width:32px;height:32px;font-size:12px;background:#0ea5e9;">АЛ</span>
+                <div class="chat-message-body">
+                  <div class="chat-message-meta">
+                    <span class="chat-message-author">Алекс</span>
+                    <span class="chat-message-time">20:15</span>
+                  </div>
+                  <p class="chat-message-content">Да, уже выхожу — заходи в звонок</p>
+                  <p class="chat-message-locked">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                    </svg>
+                    Сообщение зашифровано — нужен ключ этого аккаунта
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="story-art scroll-in">
+          <img
+            class="mascot-card-img"
+            src="/app/decorations/email/info.png"
+            alt="Маскот Clody в гарнитуре показывает защищённый экран"
+            width="2400"
+            height="1340"
+            loading="lazy"
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         ЧАСТЬ 3: Новостные паблики
+         =================================================================== -->
+    <section class="story-section">
+      <div class="container story-grid reverse">
+        <div class="story-copy scroll-in">
+          <h2 class="story-title">Новостные паблики</h2>
+          <p class="story-text">
+            Собирайте между собой ваших сторонников в пикниках! Общайтесь в лавочках, публикуйте и комментируйте новости. Можно даже быть анонимом, если не захочется показывать себя или свой профиль
+          </p>
+
+          <!-- 1:1 Пост и анонимный комментарий в Пикнике (PicnicFeed.jsx + CommentsSection.jsx) -->
+          <div class="picnic-post-card">
+            <div class="picnic-post-head">
+              <span class="clody-avatar" style="width:30px;height:30px;font-size:11.5px;background:#7c3aed;">ПГ</span>
+              <div class="picnic-post-meta">
+                <span class="picnic-post-author">
+                  Пикник города
+                  <svg class="picnic-verified" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-label="Оригинальный пикник">
+                    <path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/>
+                  </svg>
+                </span>
+                <span class="picnic-post-time">сегодня в 18:30</span>
+              </div>
+              <span class="picnic-post-views">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>
+                </svg>
+                284
+              </span>
+            </div>
+
+            <p class="picnic-post-content">Открыли новую набережную у парка — собираемся на общий пикник в субботу в 17:00!</p>
+
+            <div class="reactions">
+              <button type="button" class="reaction-chip mine js-react" data-base="23">
+                <img class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.1.0/assets/svg/1f525.svg" alt="🔥" draggable="false" />
+                <span class="reaction-count">24</span>
+              </button>
+              <button type="button" class="reaction-chip js-react" data-base="11">
+                <img class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.1.0/assets/svg/2764.svg" alt="❤️" draggable="false" />
+                <span class="reaction-count">11</span>
+              </button>
+            </div>
+
+            <div class="comments">
+              <div class="comments-anon-banner">Вы анонимны тут. Вас узнают только друзья!</div>
+
+              <div class="comment">
+                <span class="clody-avatar" style="width:26px;height:26px;font-size:11px;background:#4f46e5;">АН</span>
+                <div class="comment-body">
+                  <div class="comment-meta">
+                    <span class="comment-author">Аноним</span>
+                    <span class="comment-time">18:34</span>
+                  </div>
+                  <p class="comment-content">Я приду, захвачу термос с чаем <img class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.1.0/assets/svg/2615.svg" alt="☕" draggable="false" /></p>
+                  <div class="comment-actions" aria-hidden="true">
+                    <span class="comment-action-item liked">
+                      <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                      6
+                    </span>
+                    <span class="comment-action-item">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>
+                      Ответить
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="story-art scroll-in">
+          <img
+            class="mascot-card-img"
+            src="/app/decorations/landing/1.png"
+            alt="Персонажи Clody читают и обсуждают свежий выпуск в пикнике"
+            width="2400"
+            height="1340"
+            loading="lazy"
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         ЧАСТЬ 4: Встречи в новом формате
+         =================================================================== -->
+    <section class="story-section alt-bg">
+      <div class="container story-grid">
+        <div class="story-copy scroll-in">
+          <h2 class="story-title">Встречи в новом формате</h2>
+          <p class="story-text">
+            Организуйте свои конференции во «Встречах» в Clody. Создавайте их в безграничных масштабах, обсуждайте в них всё самое важное, показывайте и объясняйте, а сервер возьмёт на себя работу
+          </p>
+
+          <!-- 1:1 Комната «Встречи» из Clody (ConfRoom.jsx + ConfRoom.css) -->
+          <div class="conf-preview">
+            <div class="conf-room-topbar">
+              <div class="conf-room-title">
+                <span class="conf-room-name">Городское обсуждение</span>
+                <span class="conf-room-type-tag">Встреча</span>
+              </div>
+              <span class="conf-room-count-pill">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                </svg>
+                148
+              </span>
+            </div>
+
+            <div class="conf-stage-grid">
+              <div class="conf-speaker-card speaking">
+                <div class="conf-speaker-avatar-wrap">
+                  <span class="clody-avatar" style="width:48px;height:48px;font-size:17px;background:#f59e0b;">ЛИ</span>
+                </div>
+                <span class="conf-speaker-name">
+                  <span>Лиза</span>
+                  <svg class="conf-admin-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-label="Организатор">
+                    <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>
+                  </svg>
+                </span>
+              </div>
+
+              <div class="conf-speaker-card">
+                <div class="conf-speaker-avatar-wrap">
+                  <span class="clody-avatar" style="width:48px;height:48px;font-size:17px;background:#7c3aed;">МА</span>
+                  <span class="conf-speaker-muted" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="2" x2="22" y1="2" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><line x1="12" x2="12" y1="19" y2="22"/>
+                    </svg>
+                  </span>
+                </div>
+                <span class="conf-speaker-name">Макс</span>
+              </div>
+            </div>
+
+            <div class="conf-audience-row">
+              <span class="clody-avatar" style="width:26px;height:26px;font-size:10.5px;background:#10b981;">ДА</span>
+              <span>Даниил поднял руку в зале</span>
+              <svg class="conf-hand-badge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>
+              </svg>
+            </div>
+
+            <div class="conf-controls" aria-hidden="true">
+              <span class="conf-ctrl-btn on">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+                Микрофон
+              </span>
+              <span class="conf-ctrl-btn active">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>
+                Экран
+              </span>
+              <span class="conf-ctrl-btn hand-on">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-4 0"/><path d="M14 10V4a2 2 0 0 0-4 0v2"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+                Рука
+              </span>
+              <span class="conf-ctrl-btn leave">Выйти</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="story-art scroll-in">
+          <img
+            class="mascot-card-img"
+            src="/app/decorations/landing/2.png"
+            alt="Выступление на сцене во Встречах Clody"
+            width="2400"
+            height="1340"
+            loading="lazy"
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         ЧАСТЬ 4.5: Всё для стабильности — Глобус Европы с границами стран
+         =================================================================== -->
+    <section class="story-section">
+      <div class="container story-grid reverse">
+        <div class="story-copy scroll-in">
+          <h2 class="story-title">Всё для стабильности</h2>
+          <p class="story-text">
+            Для того, чтобы ваши голосовые звонки работали стабильно, у Clody есть 4 точки для поддержки соединения между пользователями
+          </p>
+        </div>
+
+        <div class="story-art globe-art scroll-in">
+          <div class="globe-scene" id="globe-scene">
+            <div class="globe-glow" aria-hidden="true"></div>
+            <canvas id="europe-globe" aria-label="Интерактивный глобус голосовых серверов Clody в Европе"></canvas>
+            <div class="globe-labels" id="globe-labels" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         ЧАСТЬ 5: Добро пожаловать в новую эру общения
+         =================================================================== -->
+    <section class="part-finale">
+      <canvas id="finale-snow" aria-hidden="true"></canvas>
+
+      <div class="container finale-box">
+        <h2 class="story-title scroll-in">Добро пожаловать в новую эру общения</h2>
+        <p class="story-text scroll-in">Присоединяйтесь в Clody, вас тут не хватает!</p>
+
+        <div class="cta-pair scroll-in">
+          <a href="/app/login" class="btn btn-primary">Присоединиться</a>
+          <a href="/app/Clody-Setup-3.5.5.exe" download="Clody-Setup-3.5.5.exe" class="btn btn-soft">Скачать для Windows</a>
+        </div>
+
+        <img
+          class="welcome-mascots js-welcome-mascots"
+          src="/app/decorations/rules/2.png"
+          alt="Маскоты Clody приветствуют новых участников"
+          width="2400"
+          height="1350"
+          loading="lazy"
+        />
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Clody</span>
+      <nav class="footer-links" aria-label="Правила и загрузка">
+        <a href="/app/login">Веб-версия</a>
+        <a href="/app/Clody-Setup-3.5.5.exe" download="Clody-Setup-3.5.5.exe">Windows 3.5.5</a>
+        <a href="/app/rules/branches">Правила лавочек</a>
+        <a href="/app/rules/picnics">Правила пикников</a>
+      </nav>
+    </div>
+  </footer>
+
+  <!-- Smooth Scroll (Lenis) + GSAP Scroll Choreography + Lightweight TopoJSON -->
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js" defer></script>
+
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // Header shadow state
+      const topbar = document.getElementById('topbar-inner');
+      const heroSec = document.querySelector('.part-hero');
+      if (topbar && heroSec) {
+        new IntersectionObserver(
+          ([e]) => topbar.classList.toggle('scrolled', !e.isIntersecting),
+          { threshold: 0.85 }
+        ).observe(heroSec);
+      }
+
+      // Lenis + GSAP choreography
+      if (!reduced && window.gsap && window.ScrollTrigger) {
+        gsap.registerPlugin(ScrollTrigger);
+
+        if (window.Lenis) {
+          const lenis = new Lenis({ duration: 1.1 });
+          lenis.on('scroll', ScrollTrigger.update);
+          gsap.ticker.add((t) => lenis.raf(t * 1000));
+          gsap.ticker.lagSmoothing(0);
+        }
+
+        gsap.from('.js-hero-anim', {
+          y: 26,
+          opacity: 0,
+          duration: 0.8,
+          stagger: 0.09,
+          ease: 'power3.out',
+        });
+
+        gsap.from('.js-hero-stage', {
+          y: 40,
+          scale: 0.95,
+          opacity: 0,
+          duration: 1.0,
+          delay: 0.18,
+          ease: 'power3.out',
+        });
+
+        gsap.utils.toArray('.story-art:not(.globe-art)').forEach((art) => {
+          gsap.fromTo(
+            art,
+            { y: 28 },
+            {
+              y: -22,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: art,
+                start: 'top bottom',
+                end: 'bottom top',
+                scrub: true,
+              },
+            }
+          );
+        });
+
+        gsap.from('.js-welcome-mascots', {
+          y: 64,
+          scale: 0.94,
+          opacity: 0,
+          duration: 0.95,
+          ease: 'back.out(1.2)',
+          scrollTrigger: {
+            trigger: '.part-finale',
+            start: 'top 72%',
+          },
+        });
+      }
+
+      // Fallback for browsers without native CSS ViewTimeline
+      if (
+        !CSS.supports('(animation-timeline: view()) and (animation-range: entry)') &&
+        !reduced
+      ) {
+        const els = document.querySelectorAll('.scroll-in');
+        els.forEach((el) => {
+          el.style.opacity = '0';
+          el.style.transform = 'translate3d(0, 28px, 0)';
+          el.style.transition = 'opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1)';
+        });
+        const io = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (entry.isIntersecting) {
+                entry.target.style.opacity = '1';
+                entry.target.style.transform = 'translate3d(0, 0, 0)';
+                io.unobserve(entry.target);
+              }
+            }
+          },
+          { threshold: 0.15 }
+        );
+        els.forEach((el) => io.observe(el));
+      }
+
+      // Part 2: Real Clody Лавочка Encryption Switch (Участники <-> Без ключа)
+      const chatDemo = document.getElementById('clody-chat-demo');
+      if (chatDemo) {
+        const tabs = chatDemo.querySelectorAll('.clody-mode-tab');
+        let userTouched = false;
+        let locked = false;
+
+        function setLockMode(nextLocked) {
+          locked = nextLocked;
+          chatDemo.classList.toggle('is-locked', locked);
+          tabs.forEach((btn) => {
+            btn.classList.toggle('active', (btn.dataset.lock === '1') === locked);
+          });
+        }
+
+        tabs.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            userTouched = true;
+            setLockMode(btn.dataset.lock === '1');
+          });
+        });
+
+        if (!reduced) {
+          setInterval(() => {
+            if (!userTouched) setLockMode(!locked);
+          }, 3800);
+        }
+      }
+
+      // Part 3: Interactive Picnic Reaction Chips (exact Clody behavior)
+      document.querySelectorAll('.js-react').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const base = Number(chip.dataset.base) || 10;
+          const active = chip.classList.toggle('mine');
+          const countEl = chip.querySelector('.reaction-count');
+          if (countEl) countEl.textContent = String(active ? base + 1 : base);
+        });
+      });
+
+      // Part 4.5: Ultra-Fast 3D Europe Globe (Precompiled Float32 Unit Vectors, Zero clip(), Zero Grid)
+      const globeCanvas = document.getElementById('europe-globe');
+      const labelsWrap = document.getElementById('globe-labels');
+      if (globeCanvas && labelsWrap) {
+        const gctx = globeCanvas.getContext('2d', { alpha: true });
+        const DEG = Math.PI / 180;
+
+        function lonLatToVec3(lon, lat) {
+          const lam = lon * DEG;
+          const phi = lat * DEG;
+          const cp = Math.cos(phi);
+          return [cp * Math.sin(lam), Math.sin(phi), cp * Math.cos(lam)];
+        }
+
+        // Subdivide long segments once at load time so horizon clamping stays smooth without ctx.clip()
+        function compileRing(ring) {
+          if (!ring || ring.length < 3) return null;
+          let maxLat = -90;
+          for (let i = 0; i < ring.length; i++) {
+            if (ring[i][1] > maxLat) maxLat = ring[i][1];
+          }
+          // Skip Antarctica (never visible from northern tilt)
+          if (maxLat < -58) return null;
+
+          const pts = [];
+          for (let i = 0; i < ring.length; i++) {
+            const a = ring[i];
+            const b = ring[(i + 1) % ring.length];
+            pts.push(a);
+            let dLon = b[0] - a[0];
+            if (dLon > 180) dLon -= 360;
+            else if (dLon < -180) dLon += 360;
+            const dLat = b[1] - a[1];
+            const steps = Math.min(16, Math.floor(Math.hypot(dLon, dLat) / 5));
+            for (let s = 1; s <= steps; s++) {
+              const t = s / (steps + 1);
+              pts.push([a[0] + dLon * t, a[1] + dLat * t]);
+            }
+          }
+
+          const arr = new Float32Array(pts.length * 3);
+          for (let i = 0; i < pts.length; i++) {
+            const [vx, vy, vz] = lonLatToVec3(pts[i][0], pts[i][1]);
+            arr[i * 3] = vx;
+            arr[i * 3 + 1] = vy;
+            arr[i * 3 + 2] = vz;
+          }
+          return arr;
+        }
+
+        function compileLine(line) {
+          if (!line || line.length < 2) return null;
+          const arr = new Float32Array(line.length * 3);
+          for (let i = 0; i < line.length; i++) {
+            const [vx, vy, vz] = lonLatToVec3(line[i][0], line[i][1]);
+            arr[i * 3] = vx;
+            arr[i * 3 + 1] = vy;
+            arr[i * 3 + 2] = vz;
+          }
+          return arr;
+        }
+
+        const SERVERS = [
+          { id: 'hel', name: 'Helsenki, FI', lon: 24.94, lat: 60.17, dx: -68, dy: -10 },
+          { id: 'mow', name: 'Moscow, RU', lon: 37.62, lat: 55.75, dx: 68, dy: -8 },
+          { id: 'rov', name: 'Rostov-On-Don, RU', lon: 39.71, lat: 47.23, dx: 82, dy: 12 },
+          { id: 'tlv', name: 'Tel Aviv, IS', lon: 34.78, lat: 32.08, dx: -64, dy: 12 },
+        ].map((s) => ({ ...s, v: lonLatToVec3(s.lon, s.lat) }));
+
+        const PEERS = [];
+        const offsets = [
+          [-11.5, -1.2], [-6.8, 3.1], [5.3, 1.4], [-14.2, -6.5], [-4.1, -4.8], [3.9, -2.9], [-18.4, -8.2],
+          [-7.4, 2.6], [8.5, 1.2], [12.4, -2.8], [-5.2, -3.4], [4.2, 4.9], [15.1, 0.8], [-11.8, -1.9],
+          [-8.9, 1.8], [6.4, -3.1], [-4.6, -5.2], [9.8, 2.2], [-13.4, -2.4], [3.1, -6.4],
+          [-9.2, 4.4], [-4.8, 2.1], [5.6, 1.9], [-14.5, 6.2], [2.4, -3.5], [-6.1, -2.8],
+        ];
+        offsets.forEach(([dLon, dLat], idx) => {
+          const srv = SERVERS[idx % SERVERS.length];
+          const lon = srv.lon + dLon;
+          const lat = srv.lat + dLat;
+          const mid = lonLatToVec3((lon + srv.lon) * 0.5, (lat + srv.lat) * 0.5);
+          PEERS.push({
+            srvIdx: idx % SERVERS.length,
+            v: lonLatToVec3(lon, lat),
+            mid,
+            phase: (idx * 0.27) % 1,
+            speed: 0.0045 + (idx % 5) * 0.0011,
+            color: idx % 3 === 0 ? '#3b82f6' : idx % 3 === 1 ? '#c4a3f5' : '#f59e0b',
+          });
+        });
+
+        const pinEls = SERVERS.map((s) => {
+          const el = document.createElement('div');
+          el.className = 'globe-pin';
+          el.textContent = s.name;
+          labelsWrap.appendChild(el);
+          return el;
+        });
+
+        // Instant Frame-1 precompiled Europe polygons & borders
+        const FALLBACK_POLYS = [
+          [[-9,37],[-9,43],[-2,43],[-5,48],[2,51],[5,53],[9,54],[8,57],[11,57],[10,54],[14,54],[19,54],[21,56],[24,59],[28,60],[30,60],[33,69],[42,67],[55,68],[65,62],[62,50],[52,46],[50,40],[41,42],[37,45],[33,45],[30,46],[28,41],[26,40],[23,38],[20,40],[19,42],[14,45],[12,44],[16,40],[15,38],[13,42],[10,44],[7,43],[3,43],[0,39],[-5,36],[-9,37]],
+          [[5,59],[5,62],[10,64],[16,69],[21,70],[28,71],[31,69],[29,65],[25,65],[21,63],[21,60],[18,59],[16,56],[13,56],[12,58],[10,59],[8,58],[5,59]],
+          [[-6,50],[-5,54],[-3,56],[-5,58],[-2,58],[0,53],[1,51],[-6,50]],
+          [[-10,52],[-9,55],[-6,55],[-6,52],[-10,52]],
+          [[26,40],[30,41],[36,41],[42,41],[46,38],[44,32],[36,30],[34,31],[35,33],[36,36],[33,36],[30,37],[27,37],[26,40]],
+          [[-6,35],[0,36],[8,37],[11,37],[11,33],[15,32],[20,33],[25,32],[32,31],[34,30],[34,22],[-12,24],[-10,31],[-6,35]]
+        ];
+        const FALLBACK_BORDERS = [
+          [[28,60.5],[31,63],[30,66],[29,69.5]],
+          [[24,66],[21,68.5],[18,68.5],[14,64],[12,60]],
+          [[28,59.4],[27.8,57.5],[28.2,56],[31,55],[32.5,53.5],[34,52],[38,50],[40,49.5],[38.5,47.2]],
+          [[14.2,54],[14.8,51],[19,49.3],[22.5,49],[24,51.5],[23.8,54],[21,54.4]],
+          [[22.5,49],[26,48],[28.2,45.5],[29.7,45.3]],
+          [[-1.8,43.3],[3,42.5]], [[3.2,51],[6,49.5],[8,49],[7.6,47.5],[6.8,45.8],[7.5,43.8]],
+          [[36,36.8],[39,36.8],[42,37.1]], [[35.1,33.1],[35.8,33.3],[35.6,32],[35.4,31],[34.9,29.5],[34.2,31.3]]
+        ];
+
+        let countryRings = FALLBACK_POLYS.map(compileRing).filter(Boolean);
+        let coastArcs = FALLBACK_POLYS.map(compileLine).filter(Boolean);
+        let borderArcs = FALLBACK_BORDERS.map(compileLine).filter(Boolean);
+
+        // Lightweight 110m topology (~105 KB, ~4.5k vertices total across Earth) compiled once to Float32Array
+        fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json')
+          .then((r) => r.json())
+          .then((world) => {
+            if (!window.topojson || !world || !world.objects) return;
+            const rings = [];
+            const countriesObj = world.objects.countries || world.objects.land;
+            const feat = window.topojson.feature(world, countriesObj);
+            const geoms = feat.type === 'FeatureCollection' ? feat.features.map((f) => f.geometry) : [feat.geometry || feat];
+            for (const g of geoms) {
+              if (!g) continue;
+              const polys = g.type === 'MultiPolygon' ? g.coordinates : g.type === 'Polygon' ? [g.coordinates] : [];
+              for (const p of polys) {
+                const c = compileRing(p[0]);
+                if (c) rings.push(c);
+              }
+            }
+            if (rings.length) countryRings = rings;
+
+            const coastMesh = world.objects.land
+              ? window.topojson.mesh(world, world.objects.land)
+              : window.topojson.mesh(world, world.objects.countries, (a, b) => a === b);
+            if (coastMesh && coastMesh.coordinates) {
+              coastArcs = coastMesh.coordinates.map(compileLine).filter(Boolean);
+            }
+
+            if (world.objects.countries) {
+              const bMesh = window.topojson.mesh(world, world.objects.countries, (a, b) => a !== b);
+              if (bMesh && bMesh.coordinates) {
+                borderArcs = bMesh.coordinates.map(compileLine).filter(Boolean);
+              }
+            }
+          })
+          .catch(() => {});
+
+        // Offscreen cached ocean sphere + rim (rebuilt only on resize, zero per-frame RadialGradient creation)
+        const sphereCanvas = document.createElement('canvas');
+        const sctx = sphereCanvas.getContext('2d');
+        const rimCanvas = document.createElement('canvas');
+        const rctx = rimCanvas.getContext('2d');
+
+        let gw = 0;
+        let gh = 0;
+        let cx = 240;
+        let cy = 240;
+        let radius = 200;
+
+        function resizeGlobe() {
+          const rect = globeCanvas.getBoundingClientRect();
+          const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+          gw = rect.width || 480;
+          gh = rect.height || 480;
+          cx = gw * 0.5;
+          cy = gh * 0.5;
+          radius = Math.min(gw, gh) * 0.42;
+
+          globeCanvas.width = Math.round(gw * dpr);
+          globeCanvas.height = Math.round(gh * dpr);
+          gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          sphereCanvas.width = globeCanvas.width;
+          sphereCanvas.height = globeCanvas.height;
+          sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          sctx.clearRect(0, 0, gw, gh);
+          const grad = sctx.createRadialGradient(
+            cx - radius * 0.28,
+            cy - radius * 0.32,
+            radius * 0.08,
+            cx,
+            cy,
+            radius
+          );
+          grad.addColorStop(0, '#221352');
+          grad.addColorStop(0.58, '#120b2e');
+          grad.addColorStop(1, '#080714');
+          sctx.beginPath();
+          sctx.arc(cx, cy, radius, 0, Math.PI * 2);
+          sctx.fillStyle = grad;
+          sctx.fill();
+
+          rimCanvas.width = globeCanvas.width;
+          rimCanvas.height = globeCanvas.height;
+          rctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          rctx.clearRect(0, 0, gw, gh);
+          const rim = rctx.createRadialGradient(cx, cy, radius * 0.84, cx, cy, radius);
+          rim.addColorStop(0, 'rgba(124, 58, 237, 0)');
+          rim.addColorStop(1, 'rgba(167, 139, 250, 0.26)');
+          rctx.beginPath();
+          rctx.arc(cx, cy, radius, 0, Math.PI * 2);
+          rctx.fillStyle = rim;
+          rctx.fill();
+        }
+        window.addEventListener('resize', resizeGlobe, { passive: true });
+        resizeGlobe();
+
+        // Centered on Europe (31°E, 47°N)
+        const BASE_LON = -31;
+        const BASE_LAT = -47;
+        let rotLon = BASE_LON;
+        let rotLat = BASE_LAT;
+        let targetLon = BASE_LON;
+        let targetLat = BASE_LAT;
+        let dragging = false;
+        let lastX = 0;
+        let lastY = 0;
+        let clock = 0;
+
+        globeCanvas.addEventListener('pointerdown', (e) => {
+          dragging = true;
+          lastX = e.clientX;
+          lastY = e.clientY;
+          globeCanvas.setPointerCapture?.(e.pointerId);
+        });
+        window.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          const dx = e.clientX - lastX;
+          const dy = e.clientY - lastY;
+          lastX = e.clientX;
+          lastY = e.clientY;
+          targetLon += dx * 0.28;
+          targetLat = Math.max(-72, Math.min(-15, targetLat - dy * 0.24));
+        }, { passive: true });
+        window.addEventListener('pointerup', () => {
+          dragging = false;
+        });
+
+        let globeVisible = false;
+        let rafPending = false;
+        function scheduleGlobe() {
+          if (!rafPending && globeVisible) {
+            rafPending = true;
+            requestAnimationFrame(drawGlobe);
+          }
+        }
+
+        new IntersectionObserver(([e]) => {
+          globeVisible = e.isIntersecting;
+          if (globeVisible) scheduleGlobe();
+        }, { threshold: 0.05 }).observe(globeCanvas);
+
+        function drawBatchArcs(arcs, m00, m02, m10, m11, m12, m20, m21, m22) {
+          gctx.beginPath();
+          for (let a = 0; a < arcs.length; a++) {
+            const arr = arcs[a];
+            let prevVis = false;
+            let px = 0, py = 0, pz = 0;
+            for (let i = 0; i < arr.length; i += 3) {
+              const vx = arr[i], vy = arr[i + 1], vz = arr[i + 2];
+              const x = m00 * vx + m02 * vz;
+              const y = -(m10 * vx + m11 * vy + m12 * vz);
+              const z = m20 * vx + m21 * vy + m22 * vz;
+
+              if (z > 0) {
+                const sx = cx + x * radius;
+                const sy = cy + y * radius;
+                if (!prevVis) {
+                  if (i > 0 && pz <= 0) {
+                    const t = pz / (pz - z);
+                    const hx = px + (x - px) * t;
+                    const hy = py + (y - py) * t;
+                    const inv = radius / (Math.hypot(hx, hy) || 1);
+                    gctx.moveTo(cx + hx * inv, cy + hy * inv);
+                    gctx.lineTo(sx, sy);
+                  } else {
+                    gctx.moveTo(sx, sy);
+                  }
+                  prevVis = true;
+                } else {
+                  gctx.lineTo(sx, sy);
+                }
+              } else if (prevVis) {
+                const t = pz / (pz - z);
+                const hx = px + (x - px) * t;
+                const hy = py + (y - py) * t;
+                const inv = radius / (Math.hypot(hx, hy) || 1);
+                gctx.lineTo(cx + hx * inv, cy + hy * inv);
+                prevVis = false;
+              }
+              px = x; py = y; pz = z;
+            }
+          }
+          gctx.stroke();
+        }
+
+        function drawGlobe() {
+          rafPending = false;
+          if (!globeVisible) return;
+          clock += reduced ? 0 : 0.016;
+
+          if (!dragging && !reduced) {
+            const swayLon = BASE_LON + Math.sin(clock * 0.55) * 4.0;
+            const swayLat = BASE_LAT + Math.cos(clock * 0.4) * 1.8;
+            targetLon += (swayLon - targetLon) * 0.03;
+            targetLat += (swayLat - targetLat) * 0.03;
+          }
+          rotLon += (targetLon - rotLon) * 0.12;
+          rotLat += (targetLat - rotLat) * 0.12;
+
+          // Compute 3x3 rotation matrix ONCE per frame (zero trig inside vertex loops!)
+          const sL = Math.sin(rotLon * DEG);
+          const cL = Math.cos(rotLon * DEG);
+          const phi0 = -rotLat * DEG;
+          const sP = Math.sin(phi0);
+          const cP = Math.cos(phi0);
+
+          const m00 = cL,        m02 = sL;
+          const m10 = sP * sL,   m11 = cP,   m12 = -sP * cL;
+          const m20 = -cP * sL,  m21 = sP,   m22 = cP * cL;
+
+          gctx.clearRect(0, 0, gw, gh);
+          gctx.drawImage(sphereCanvas, 0, 0, gw, gh);
+
+          // 1. Filled Continents (Single batched draw call, zero ctx.clip()!)
+          gctx.fillStyle = 'rgba(124, 58, 237, 0.34)';
+          gctx.beginPath();
+          for (let r = 0; r < countryRings.length; r++) {
+            const arr = countryRings[r];
+            let anyFront = false;
+            for (let i = 0; i < arr.length; i += 3) {
+              if (m20 * arr[i] + m21 * arr[i + 1] + m22 * arr[i + 2] > 0) {
+                anyFront = true;
+                break;
+              }
+            }
+            if (!anyFront) continue;
+
+            for (let i = 0; i < arr.length; i += 3) {
+              const vx = arr[i], vy = arr[i + 1], vz = arr[i + 2];
+              let x = m00 * vx + m02 * vz;
+              let y = -(m10 * vx + m11 * vy + m12 * vz);
+              const z = m20 * vx + m21 * vy + m22 * vz;
+              if (z <= 0) {
+                const inv = 1 / (Math.hypot(x, y) || 1);
+                x *= inv;
+                y *= inv;
+              }
+              const sx = cx + x * radius;
+              const sy = cy + y * radius;
+              if (i === 0) gctx.moveTo(sx, sy);
+              else gctx.lineTo(sx, sy);
+            }
+            gctx.closePath();
+          }
+          gctx.fill();
+
+          // 2. Country Borders (single batched stroke)
+          gctx.strokeStyle = 'rgba(196, 163, 245, 0.42)';
+          gctx.lineWidth = 0.85;
+          drawBatchArcs(borderArcs, m00, m02, m10, m11, m12, m20, m21, m22);
+
+          // 3. Continent Coastlines (single batched stroke)
+          gctx.strokeStyle = 'rgba(232, 220, 255, 0.84)';
+          gctx.lineWidth = 1.25;
+          drawBatchArcs(coastArcs, m00, m02, m10, m11, m12, m20, m21, m22);
+
+          // Atmospheric rim blit
+          gctx.drawImage(rimCanvas, 0, 0, gw, gh);
+
+          // 4. Nearby user nodes + batched relay arcs + packets
+          const srvProj = SERVERS.map((s) => {
+            const [vx, vy, vz] = s.v;
+            const x = m00 * vx + m02 * vz;
+            const y = -(m10 * vx + m11 * vy + m12 * vz);
+            const z = m20 * vx + m21 * vy + m22 * vz;
+            return { x: cx + x * radius, y: cy + y * radius, visible: z > 0.05, depth: z };
+          });
+
+          gctx.beginPath();
+          const visPeers = [];
+          for (let i = 0; i < PEERS.length; i++) {
+            const p = PEERS[i];
+            const sPos = srvProj[p.srvIdx];
+            if (!sPos.visible) continue;
+            const [vx, vy, vz] = p.v;
+            const z = m20 * vx + m21 * vy + m22 * vz;
+            if (z <= 0.05) continue;
+            const ux = cx + (m00 * vx + m02 * vz) * radius;
+            const uy = cy - (m10 * vx + m11 * vy + m12 * vz) * radius;
+
+            const [mx, my, mz] = p.mid;
+            const ax = cx + (m00 * mx + m02 * mz) * radius * 1.09;
+            const ay = cy - (m10 * mx + m11 * my + m12 * mz) * radius * 1.09;
+
+            gctx.moveTo(ux, uy);
+            gctx.quadraticCurveTo(ax, ay, sPos.x, sPos.y);
+            visPeers.push({ p, ux, uy, ax, ay, sx: sPos.x, sy: sPos.y });
+          }
+          gctx.strokeStyle = 'rgba(196, 163, 245, 0.22)';
+          gctx.lineWidth = 1.1;
+          gctx.stroke();
+
+          if (!reduced) {
+            gctx.fillStyle = '#ffffff';
+            gctx.beginPath();
+            for (let i = 0; i < visPeers.length; i++) {
+              const vp = visPeers[i];
+              vp.p.phase = (vp.p.phase + vp.p.speed) % 1;
+              const t = vp.p.phase;
+              const mt = 1 - t;
+              const px = mt * mt * vp.ux + 2 * mt * t * vp.ax + t * t * vp.sx;
+              const py = mt * mt * vp.uy + 2 * mt * t * vp.ay + t * t * vp.sy;
+              gctx.moveTo(px + 2, py);
+              gctx.arc(px, py, 2.0, 0, Math.PI * 2);
+            }
+            gctx.fill();
+          }
+
+          for (let i = 0; i < visPeers.length; i++) {
+            const vp = visPeers[i];
+            gctx.fillStyle = vp.p.color;
+            gctx.beginPath();
+            gctx.arc(vp.ux, vp.uy, 2.5, 0, Math.PI * 2);
+            gctx.fill();
+          }
+
+          // 5. Voice Server Beacons & Floating Labels
+          for (let i = 0; i < srvProj.length; i++) {
+            const pos = srvProj[i];
+            const srv = SERVERS[i];
+            const pin = pinEls[i];
+            if (!pos.visible) {
+              pin.style.opacity = '0';
+              continue;
+            }
+
+            const pulse = 8 + Math.sin(clock * 3.2 + i) * 3.5;
+            gctx.beginPath();
+            gctx.arc(pos.x, pos.y, pulse, 0, Math.PI * 2);
+            gctx.fillStyle = 'rgba(34, 197, 94, 0.24)';
+            gctx.fill();
+
+            gctx.beginPath();
+            gctx.arc(pos.x, pos.y, 4.5, 0, Math.PI * 2);
+            gctx.fillStyle = '#22c55e';
+            gctx.fill();
+
+            gctx.beginPath();
+            gctx.arc(pos.x, pos.y, 2, 0, Math.PI * 2);
+            gctx.fillStyle = '#ffffff';
+            gctx.fill();
+
+            const px = Math.max(58, Math.min(gw - 58, pos.x + srv.dx));
+            const py = Math.max(20, Math.min(gh - 20, pos.y + srv.dy));
+            pin.style.opacity = String(Math.min(1, pos.depth * 2.2));
+            pin.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(-50%, -50%)`;
+          }
+
+          if (!reduced || dragging) scheduleGlobe();
+        }
+        scheduleGlobe();
+      }
+
+      // Part 5: Gentle Clody Snowfall in Finale
+      const canvas = document.getElementById('finale-snow');
+      if (canvas && !reduced) {
+        const ctx = canvas.getContext('2d');
+        let w = 0;
+        let h = 0;
+        const flakes = Array.from({ length: 38 }, () => ({
+          x: Math.random(),
+          y: Math.random(),
+          r: 1.2 + Math.random() * 2.2,
+          vy: 0.35 + Math.random() * 0.65,
+          vx: (Math.random() - 0.5) * 0.3,
+          a: 0.18 + Math.random() * 0.42,
+        }));
+
+        function resize() {
+          const rect = canvas.parentElement.getBoundingClientRect();
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          w = rect.width;
+          h = rect.height;
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        window.addEventListener('resize', resize, { passive: true });
+        resize();
+
+        let visible = false;
+        new IntersectionObserver(([e]) => {
+          const was = visible;
+          visible = e.isIntersecting;
+          if (visible && !was) requestAnimationFrame(tick);
+        }).observe(canvas.parentElement);
+
+        function tick() {
+          if (!visible) return;
+          ctx.clearRect(0, 0, w, h);
+          for (const f of flakes) {
+            f.y += f.vy / Math.max(300, h);
+            f.x += f.vx / Math.max(300, w);
+            if (f.y > 1.04) { f.y = -0.04; f.x = Math.random(); }
+            if (f.x < -0.02) f.x = 1.02;
+            if (f.x > 1.02) f.x = -0.02;
+
+            ctx.beginPath();
+            ctx.arc(f.x * w, f.y * h, f.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(255, 255, 255, ${f.a})`;
+            ctx.fill();
+          }
+          requestAnimationFrame(tick);
+        }
+      }
+    });
+  </script>
+</body>
+</html>

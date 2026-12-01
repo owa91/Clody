@@ -384,7 +384,7 @@ def disconnect():
 
 @app.route("/api/version")
 def get_version():
-    return os.getenv("VERSION")
+    return os.getenv("VERSION") or "3.5.5"
 
 @app.route("/api/session")
 def session_state():

@@ -6,7 +6,7 @@ import db
 import ext
 import ratelimit
 from ext import socketio
-from blueprints import static, login, friends, branches, bmessages, cdn, settings, bcall, adminpanel, picnics, pmessages, comments, gifs, reactions, bots, keys, recovery, polls, conf
+from blueprints import static, login, friends, branches, bmessages, cdn, settings, bcall, adminpanel, picnics, pmessages, comments, gifs, reactions, bots, keys, recovery, polls, conf, support
 from dotenv import load_dotenv
 import os
 import sys
@@ -17,7 +17,6 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 load_dotenv()
 
 DEBUG = False
-
 
 def spawn_voice_server():
     if not DEBUG or os.environ.get("WERKZEUG_RUN_MAIN") == "true":
@@ -64,9 +63,10 @@ app.register_blueprint(keys.app)
 app.register_blueprint(recovery.app)
 app.register_blueprint(polls.app)
 app.register_blueprint(conf.app)
+app.register_blueprint(support.app)
 
 (
-    ratelimit.HttpLimits(default_per_minute=200, default_burst=60)
+    ratelimit.HttpLimits(default_per_minute=400, default_burst=60)
     .exempt("/socket.io")
     .route("/api/login", 10, burst=5)
     .route("/api/register", 5, burst=3)
@@ -80,6 +80,7 @@ app.register_blueprint(conf.app)
     .route("/api/keys/rewrap", 10, burst=5)
     .route("/api/verification/login", 5, burst=3)
     .route("/api/verification/set_email", 5, burst=3)
+    .route("/api/settings/set_email", 5, burst=3)
     .route("/api/verification", 10, burst=5)
     .route("/api/cdn/avatars/upload", 5, burst=3)
     .route("/api/cdn/benches/upload", 30, burst=10)

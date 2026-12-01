@@ -1,0 +1,1005 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>Поддержка — Clody</title>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --neutral-950: #08080a;
+      --neutral-900: #0e0e12;
+      --neutral-850: #121218;
+      --neutral-800: #16161c;
+      --neutral-700: #1f1f27;
+      --purple-600: #5f2fb0;
+      --purple-500: #7c3aed;
+      --purple-400: #9d5cf0;
+      --purple-300: #c4a3f5;
+      --text-primary: #ededef;
+      --text-muted: #8e909a;
+      --danger: #ff6b8a;
+      --online: #22c55e;
+      --amber: #f59e0b;
+      --radius-xs: 6px;
+      --radius-sm: 8px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --radius-xl: 18px;
+      --radius-2xl: 22px;
+      --radius-full: 999px;
+      --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.45), 0 18px 46px rgba(0, 0, 0, 0.52);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      border: none;
+      outline: none;
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      background:
+        radial-gradient(ellipse 75% 55% at 22% -10%, rgba(124, 58, 237, 0.16) 0%, transparent 65%),
+        radial-gradient(ellipse 60% 50% at 92% 110%, rgba(95, 47, 176, 0.14) 0%, transparent 65%),
+        var(--neutral-950);
+      color: var(--text-primary);
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    img {
+      display: block;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(157, 92, 240, 0.28) transparent;
+    }
+
+    :focus-visible {
+      box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.36);
+    }
+
+    .support-shell {
+      height: 100dvh;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 20px;
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      grid-template-rows: auto 1fr;
+      gap: 16px;
+    }
+
+    /* ---- Topbar ---------------------------------------------------------- */
+    .support-topbar {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 10px 14px 10px 16px;
+      border-radius: var(--radius-xl);
+      background: rgba(14, 14, 18, 0.84);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: var(--shadow-card);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .clody-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: var(--purple-500);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35);
+    }
+
+    .clody-mark svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 15px;
+      border-radius: var(--radius-md);
+      background: var(--neutral-800);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      transition: background-color 140ms ease, transform 140ms ease;
+    }
+
+    .back-btn:hover {
+      background: var(--neutral-700);
+      transform: translateY(-1px);
+    }
+
+    .back-btn svg {
+      width: 15px;
+      height: 15px;
+      color: var(--text-muted);
+    }
+
+    /* ---- Account Sidebar ------------------------------------------------- */
+    .account-panel {
+      border-radius: var(--radius-2xl);
+      background: rgba(14, 14, 18, 0.88);
+      box-shadow: var(--shadow-card);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow-y: auto;
+      min-height: 0;
+    }
+
+    .profile-hero {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px;
+      border-radius: var(--radius-xl);
+      background:
+        radial-gradient(circle at 100% 0%, rgba(124, 58, 237, 0.22), transparent 65%),
+        var(--neutral-800);
+    }
+
+    .profile-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--purple-500);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .profile-meta {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .profile-name {
+      font-size: 15px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .profile-email {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .panel-heading {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .warns-badge {
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+      background: var(--neutral-800);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .warns-badge.has-warns {
+      background: rgba(255, 107, 138, 0.16);
+      color: var(--danger);
+    }
+
+    .warns-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .warn-item {
+      border-radius: var(--radius-lg);
+      background: var(--neutral-800);
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12.5px;
+    }
+
+    .warn-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .warn-rule {
+      font-weight: 700;
+      color: var(--danger);
+    }
+
+    .warn-kind {
+      padding: 2px 7px;
+      border-radius: var(--radius-full);
+      font-size: 10.5px;
+      font-weight: 700;
+      background: rgba(255, 107, 138, 0.14);
+      color: var(--danger);
+      flex-shrink: 0;
+    }
+
+    .warn-kind.temp {
+      background: rgba(245, 158, 11, 0.14);
+      color: #fcd34d;
+    }
+
+    .warn-msg {
+      color: var(--text-primary);
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    .warn-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .empty-note {
+      font-size: 13px;
+      color: var(--text-muted);
+      background: var(--neutral-800);
+      border-radius: var(--radius-lg);
+      padding: 13px 14px;
+      line-height: 1.5;
+    }
+
+    /* ---- Chat Stage ------------------------------------------------------ */
+    .chat-panel {
+      position: relative;
+      border-radius: var(--radius-2xl);
+      background: rgba(14, 14, 18, 0.88);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 22px 24px 104px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .chat-welcome {
+      margin: auto;
+      width: 100%;
+      max-width: 490px;
+      padding: 24px;
+      border-radius: var(--radius-2xl);
+      background:
+        radial-gradient(ellipse 90% 60% at 50% 0%, rgba(124, 58, 237, 0.18), transparent 70%),
+        var(--neutral-800);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+    }
+
+    .welcome-mascot {
+      width: 240px;
+      max-width: 100%;
+      filter: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.5));
+    }
+
+    .chat-welcome h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .chat-welcome p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-muted);
+      line-height: 1.55;
+      max-width: 42ch;
+    }
+
+    .quick-chips {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .quick-chip {
+      padding: 8px 14px;
+      border-radius: var(--radius-full);
+      background: var(--neutral-700);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 140ms ease, transform 140ms ease;
+    }
+
+    .quick-chip:hover {
+      background: var(--purple-500);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+
+    .chat-message {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      animation: msgIn 240ms cubic-bezier(0.2, 1.05, 0.35, 1) both;
+    }
+
+    @keyframes msgIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #0ea5e9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .chat-message-body {
+      min-width: 0;
+      max-width: 76%;
+    }
+
+    .chat-message-meta {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .chat-message-author {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .chat-message-time {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .chat-message-content {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.5;
+      background: var(--neutral-800);
+      border-radius: var(--radius-lg);
+      border-top-left-radius: var(--radius-xs);
+      padding: 10px 14px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      width: fit-content;
+    }
+
+    .chat-message.mine .chat-message-content {
+      background: var(--purple-600);
+    }
+
+    .chat-notice {
+      align-self: center;
+      padding: 7px 14px;
+      border-radius: var(--radius-full);
+      background: rgba(124, 58, 237, 0.16);
+      color: var(--purple-300);
+      font-size: 12.5px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .chat-notice.err {
+      background: rgba(255, 107, 138, 0.16);
+      color: var(--danger);
+    }
+
+    .chat-notice.warn {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fcd34d;
+    }
+
+    .typing-bubble {
+      display: inline-flex;
+      gap: 5px;
+      padding: 12px 15px;
+      border-radius: var(--radius-lg);
+      border-top-left-radius: var(--radius-xs);
+      background: var(--neutral-800);
+    }
+
+    .typing-bubble i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      animation: dotBounce 1.2s ease-in-out infinite;
+    }
+
+    .typing-bubble i:nth-child(2) { animation-delay: 0.18s; }
+    .typing-bubble i:nth-child(3) { animation-delay: 0.36s; }
+
+    @keyframes dotBounce {
+      0%, 70%, 100% { transform: translateY(0); opacity: 0.45; }
+      35% { transform: translateY(-4px); opacity: 1; }
+    }
+
+    /* ---- Floating Composer (matching ChatThread.css) --------------------- */
+    .chat-composer-wrap {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 26px 18px 16px;
+      background: linear-gradient(
+        to bottom,
+        rgba(14, 14, 18, 0) 0%,
+        rgba(14, 14, 18, 0.85) 38%,
+        rgba(14, 14, 18, 0.98) 100%
+      );
+      pointer-events: none;
+    }
+
+    .chat-composer {
+      pointer-events: auto;
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      padding: 8px 8px 8px 14px;
+      border-radius: var(--radius-xl);
+      background: rgba(24, 24, 32, 0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .chat-composer textarea {
+      flex: 1;
+      min-height: 22px;
+      max-height: 130px;
+      resize: none;
+      background: transparent;
+      font-size: 14px;
+      line-height: 1.45;
+      padding: 6px 2px;
+    }
+
+    .chat-composer textarea::placeholder {
+      color: var(--text-muted);
+    }
+
+    .send-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-md);
+      background: var(--purple-500);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: filter 140ms ease, transform 140ms ease, opacity 140ms ease;
+    }
+
+    .send-btn:hover:not(:disabled) {
+      filter: brightness(1.12);
+      transform: translateY(-1px);
+    }
+
+    .send-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .send-btn svg {
+      width: 17px;
+      height: 17px;
+    }
+
+    /* ---- Auth Gate ------------------------------------------------------- */
+    .auth-gate {
+      margin: auto;
+      max-width: 420px;
+      padding: 28px;
+      border-radius: var(--radius-2xl);
+      background: var(--neutral-800);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .auth-gate h2 {
+      margin: 0;
+      font-size: 19px;
+    }
+
+    .auth-gate p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    .login-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 22px;
+      border-radius: var(--radius-full);
+      background: var(--purple-500);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: 0 6px 20px rgba(124, 58, 237, 0.35);
+    }
+
+    @media (max-width: 860px) {
+      .support-shell {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto 1fr;
+        padding: 10px;
+        gap: 10px;
+      }
+
+      .account-panel {
+        max-height: 210px;
+        padding: 14px;
+      }
+
+      .chat-messages {
+        padding: 16px 16px 94px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="support-shell">
+    <header class="support-topbar">
+      <div class="brand">
+        <div class="clody-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M4 12c0-4.418 3.582-8 8-8s8 3.582 8 8-3.582 8-8 8c-1.05 0-2.052-.202-2.97-.57L4 20l1.204-4.51A7.96 7.96 0 0 1 4 12Z"/>
+          </svg>
+        </div>
+        <span class="brand-title">Поддержка Clody</span>
+      </div>
+
+      <a href="/app" class="back-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m15 18-6-6 6-6"/>
+        </svg>
+        <span>В мессенджер</span>
+      </a>
+    </header>
+
+    <aside class="account-panel" aria-label="Данные аккаунта">
+      <div class="profile-hero">
+        <div class="profile-avatar" id="acc-avatar">CL</div>
+        <div class="profile-meta">
+          <span class="profile-name" id="acc-username">Загрузка…</span>
+          <span class="profile-email" id="acc-email">—</span>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <span class="panel-heading">Предупреждения</span>
+        <span class="warns-badge" id="warns-badge">0</span>
+      </div>
+      <div class="warns-list" id="warns-list">
+        <div class="empty-note">Загрузка предупреждений…</div>
+      </div>
+    </aside>
+
+    <main class="chat-panel">
+      <div class="chat-messages" id="chat-messages">
+        <div class="chat-welcome" id="chat-welcome">
+          <img class="welcome-mascot" src="/app/decorations/email/info.png" alt="Поддержка Clody" />
+          <h1>Чем мы можем помочь?</h1>
+          <p>
+            Опишите ситуацию — поможем разобраться с предупреждениями или вернуть доступ к аккаунту.
+          </p>
+          <div class="quick-chips">
+            <button type="button" class="quick-chip" data-text="Хочу оспорить предупреждение на аккаунте.">Оспорить предупреждение</button>
+            <button type="button" class="quick-chip" data-text="Мой аккаунт взломали и сменили почту.">Аккаунт взломали</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="chat-composer-wrap" id="composer-wrap">
+        <form class="chat-composer" id="chat-form">
+          <textarea
+            id="msg-input"
+            rows="1"
+            placeholder="Напишите сообщение…"
+            maxlength="2000"
+          ></textarea>
+          <button type="submit" class="send-btn" id="send-btn" aria-label="Отправить">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>
+            </svg>
+          </button>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.socket.io/4.8.3/socket.io.min.js"></script>
+  <script>
+    (() => {
+      const accAvatar = document.getElementById('acc-avatar');
+      const accUsername = document.getElementById('acc-username');
+      const accEmail = document.getElementById('acc-email');
+      const warnsBadge = document.getElementById('warns-badge');
+      const warnsList = document.getElementById('warns-list');
+      const chatMessages = document.getElementById('chat-messages');
+      const chatWelcome = document.getElementById('chat-welcome');
+      const composerWrap = document.getElementById('composer-wrap');
+      const chatForm = document.getElementById('chat-form');
+      const msgInput = document.getElementById('msg-input');
+      const sendBtn = document.getElementById('send-btn');
+
+      let myUsername = 'Вы';
+      let myInitials = 'ВЫ';
+      let waiting = false;
+      let chatClosed = false;
+      let authorized = false;
+      let typingEl = null;
+
+      function formatUnix(ts) {
+        if (!ts) return '';
+        const d = new Date(Number(ts) * 1000);
+        if (Number.isNaN(d.getTime())) return '';
+        return d.toLocaleString('ru-RU', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+      }
+
+      function formatClockNow() {
+        return new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+      }
+
+      function scrollToBottom() {
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      }
+
+      function updateComposerState() {
+        const disabled = !authorized || waiting || chatClosed;
+        msgInput.disabled = disabled;
+        sendBtn.disabled = disabled || !msgInput.value.trim();
+        if (chatClosed) {
+          msgInput.placeholder = 'Обращение закрыто';
+        }
+      }
+
+      function showTyping() {
+        if (typingEl) return;
+        const row = document.createElement('div');
+        row.className = 'chat-message';
+        row.innerHTML = `
+          <div class="clody-mark" style="width:32px;height:32px;border-radius:10px;" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px;">
+              <path d="M4 12c0-4.418 3.582-8 8-8s8 3.582 8 8-3.582 8-8 8c-1.05 0-2.052-.202-2.97-.57L4 20l1.204-4.51A7.96 7.96 0 0 1 4 12Z"/>
+            </svg>
+          </div>
+          <div class="chat-message-body">
+            <div class="typing-bubble"><i></i><i></i><i></i></div>
+          </div>
+        `;
+        typingEl = row;
+        chatMessages.appendChild(row);
+        scrollToBottom();
+      }
+
+      function hideTyping() {
+        if (typingEl) {
+          typingEl.remove();
+          typingEl = null;
+        }
+      }
+
+      function appendMessage(role, text) {
+        if (chatWelcome) chatWelcome.remove();
+        hideTyping();
+
+        const isMine = role === 'user';
+        const row = document.createElement('div');
+        row.className = 'chat-message' + (isMine ? ' mine' : '');
+
+        const avatarEl = document.createElement('div');
+        if (isMine) {
+          avatarEl.className = 'avatar';
+          avatarEl.textContent = myInitials;
+        } else {
+          avatarEl.className = 'clody-mark';
+          avatarEl.style.width = '32px';
+          avatarEl.style.height = '32px';
+          avatarEl.style.borderRadius = '10px';
+          avatarEl.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px;"><path d="M4 12c0-4.418 3.582-8 8-8s8 3.582 8 8-3.582 8-8 8c-1.05 0-2.052-.202-2.97-.57L4 20l1.204-4.51A7.96 7.96 0 0 1 4 12Z"/></svg>';
+        }
+
+        const body = document.createElement('div');
+        body.className = 'chat-message-body';
+
+        const meta = document.createElement('div');
+        meta.className = 'chat-message-meta';
+
+        const author = document.createElement('span');
+        author.className = 'chat-message-author';
+        author.textContent = isMine ? myUsername : 'Поддержка Clody';
+
+        const time = document.createElement('span');
+        time.className = 'chat-message-time';
+        time.textContent = formatClockNow();
+
+        const content = document.createElement('p');
+        content.className = 'chat-message-content';
+        content.textContent = text;
+
+        meta.append(author, time);
+        body.append(meta, content);
+        row.append(avatarEl, body);
+        chatMessages.appendChild(row);
+        scrollToBottom();
+      }
+
+      function appendNotice(text, tone = '') {
+        if (chatWelcome) chatWelcome.remove();
+        hideTyping();
+        const el = document.createElement('div');
+        el.className = 'chat-notice' + (tone ? ' ' + tone : '');
+        el.textContent = text;
+        chatMessages.appendChild(el);
+        scrollToBottom();
+      }
+
+      function renderWarns(warns) {
+        warnsList.innerHTML = '';
+        const list = Array.isArray(warns) ? warns : [];
+        warnsBadge.textContent = String(list.length);
+        warnsBadge.classList.toggle('has-warns', list.length > 0);
+
+        if (list.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-note';
+          empty.textContent = 'Активных предупреждений нет.';
+          warnsList.appendChild(empty);
+          return;
+        }
+
+        list.forEach((w) => {
+          const item = document.createElement('div');
+          item.className = 'warn-item';
+
+          const top = document.createElement('div');
+          top.className = 'warn-top';
+
+          const rule = document.createElement('span');
+          rule.className = 'warn-rule';
+          rule.textContent = w.rule ? `Пункт ${w.rule}` : 'Предупреждение';
+
+          const kind = document.createElement('span');
+          kind.className = 'warn-kind' + (w.time_to ? ' temp' : '');
+          kind.textContent = w.time_to ? 'Временное' : 'Постоянное';
+
+          top.append(rule, kind);
+
+          const msg = document.createElement('div');
+          msg.className = 'warn-msg';
+          msg.textContent = w.message || 'Без описания';
+
+          const meta = document.createElement('div');
+          meta.className = 'warn-meta';
+          const created = formatUnix(w.created_at);
+          const until = w.time_to ? `до ${formatUnix(w.time_to)}` : '';
+          meta.textContent = [created, until].filter(Boolean).join(' · ');
+
+          item.append(top, msg, meta);
+          warnsList.appendChild(item);
+        });
+      }
+
+      async function loadAccount() {
+        try {
+          const res = await fetch('/api/support/account', { credentials: 'include' });
+          if (!res.ok) {
+            authorized = false;
+            accAvatar.textContent = '?';
+            accUsername.textContent = 'Гость';
+            accEmail.textContent = 'Требуется вход';
+            warnsBadge.textContent = '0';
+            warnsBadge.classList.remove('has-warns');
+            warnsList.innerHTML = '<div class="empty-note">Войдите в аккаунт Clody, чтобы обратиться в поддержку.</div>';
+            chatMessages.innerHTML = `
+              <div class="auth-gate">
+                <h2>Требуется вход</h2>
+                <p>Авторизуйтесь в Clody, чтобы поддержка увидела данные вашего аккаунта и предупреждения.</p>
+                <a href="/app/login" class="login-link">Войти в Clody</a>
+              </div>
+            `;
+            composerWrap.style.display = 'none';
+            return;
+          }
+
+          const info = await res.json();
+          authorized = true;
+          myUsername = info.username ? `@${info.username}` : 'Вы';
+          myInitials = (info.username || 'ВЫ').slice(0, 2).toUpperCase();
+          accAvatar.textContent = myInitials;
+          accUsername.textContent = myUsername;
+          accEmail.textContent = info.email || 'Почта не привязана';
+          renderWarns(info.warns);
+          updateComposerState();
+        } catch {
+          appendNotice('Не удалось загрузить данные аккаунта', 'err');
+        }
+      }
+
+      const socket = io('/support', { withCredentials: true });
+
+      socket.on('connect', () => {
+        updateComposerState();
+      });
+
+      socket.on('disconnect', () => {
+        waiting = false;
+        hideTyping();
+        updateComposerState();
+      });
+
+      socket.on('result', (data) => {
+        waiting = false;
+        if (data && data.message) {
+          appendMessage('assistant', data.message);
+        }
+        updateComposerState();
+      });
+
+      socket.on('error', (data) => {
+        waiting = false;
+        appendNotice((data && data.cause) || 'Произошла ошибка', 'err');
+        updateComposerState();
+      });
+
+      socket.on('sorry', (data) => {
+        waiting = false;
+        appendNotice((data && data.what_happened) || 'Операция не выполнена, попробуйте уточнить запрос', 'warn');
+        updateComposerState();
+      });
+
+      socket.on('closed', (data) => {
+        waiting = false;
+        chatClosed = true;
+        appendNotice((data && data.message) || 'Обращение закрыто');
+        updateComposerState();
+        loadAccount();
+      });
+
+      function sendText(text) {
+        const clean = text.trim();
+        if (!clean || !authorized || waiting || chatClosed) return;
+        appendMessage('user', clean);
+        waiting = true;
+        msgInput.value = '';
+        msgInput.style.height = 'auto';
+        updateComposerState();
+        showTyping();
+        socket.emit('send', { message: clean });
+      }
+
+      chatForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        sendText(msgInput.value);
+      });
+
+      msgInput.addEventListener('input', () => {
+        msgInput.style.height = 'auto';
+        msgInput.style.height = Math.min(msgInput.scrollHeight, 130) + 'px';
+        updateComposerState();
+      });
+
+      msgInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          sendText(msgInput.value);
+        }
+      });
+
+      document.querySelectorAll('.quick-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          sendText(chip.dataset.text || chip.textContent || '');
+        });
+      });
+
+      loadAccount();
+    })();
+  </script>
+</body>
+</html>

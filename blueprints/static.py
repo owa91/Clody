@@ -1,7 +1,11 @@
-from flask import Blueprint, send_from_directory, abort
+from flask import Blueprint, send_from_directory, abort, render_template
 import os
 
 app = Blueprint("static", "static", static_folder="static")
+
+@app.route("/")
+def index():
+    return render_template("index.html")
 
 @app.route("/app/", defaults={"path": ""})
 @app.route("/app/<path:path>")

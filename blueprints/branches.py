@@ -6,8 +6,8 @@ import json
 
 app = Blueprint("branches", "branches")
 
-def branch_summary(branch):
-    return {
+def branch_summary(branch, viewer_id=None):
+    summary = {
         "id": branch.id,
         "members": branch.members,
         "data": branch.data,
@@ -16,6 +16,17 @@ def branch_summary(branch):
         "name": branch.name,
         "picnic": branch.picnic,
     }
+    if branch.picnic is not None and viewer_id is not None:
+        picnic = Picnic.query.filter_by(id=branch.picnic).first()
+        if picnic is not None:
+            pdata = json.loads(picnic.data)
+            muted_map = pdata.get("muted") or {}
+            muted_till = muted_map.get(str(viewer_id))
+            if muted_till is None:
+                muted_till = muted_map.get(viewer_id)
+            summary["muted_till"] = muted_till
+            summary["picnic_is_admin"] = viewer_id in (picnic.admins or [])
+    return summary
 
 @app.route("/api/branch/get", methods=["POST"])
 def get_branch():
@@ -39,7 +50,7 @@ def get_branch():
     if branch is None:
         return jsonify("Not Found"), 404
 
-    return jsonify(branch_summary(branch)), 200
+    return jsonify(branch_summary(branch, uid)), 200
 
 @app.route("/api/branches/get")
 def get_branches():
@@ -74,7 +85,7 @@ def branches_overview():
         messages = BMessage.query.filter_by(branch=bid).all()
         unread = sum(1 for m in messages if m.author != user.id and user.id not in (m.read or []))
         last_at = max((m.created_at or 0 for m in messages), default=0)
-        result.append({**branch_summary(branch), "unread": unread, "last_at": last_at})
+        result.append({**branch_summary(branch, user.id), "unread": unread, "last_at": last_at})
 
     return jsonify(result), 200
 
@@ -121,7 +132,7 @@ def create_branch():
 
         socketio.emit("added_branch", branch_summary(branch), to=member_id)
 
-    return jsonify(branch_summary(branch)), 200
+    return jsonify(branch_summary(branch, uid)), 200
 
 @app.route("/api/branch/rename", methods=["POST"])
 def rename_branch():
@@ -151,7 +162,7 @@ def rename_branch():
     for member_id in branch.members:
         socketio.emit("update_branch", {"branch_id": branch.id}, to=member_id)
 
-    return jsonify(branch_summary(branch)), 200
+    return jsonify(branch_summary(branch, uid)), 200
 
 @app.route("/api/branch/add_member", methods=["POST"])
 def add_member():

@@ -5,6 +5,7 @@ from ext import *
 from blueprints.branches import branch_summary
 import secrets
 import json
+import time
 
 app = Blueprint("picnics", "picnics")
 
@@ -24,19 +25,30 @@ def remove_branch_from_user(member, branch_id):
     data["branches"] = branches
     member.data = json.dumps(data)
 
+def picnic_muted_till(picnic_data, viewer_id):
+    if viewer_id is None:
+        return None
+    muted = (picnic_data or {}).get("muted") or {}
+    val = muted.get(str(viewer_id))
+    if val is None:
+        val = muted.get(viewer_id)
+    return val
+
 def picnic_summary(picnic, viewer_id=None):
+    pdata = json.loads(picnic.data)
     return {
         "id": picnic.id,
         "name": picnic.name,
         "avatar": picnic.avatar,
         "members_count": len(picnic.members or []),
         "link": picnic.link,
-        "data": json.loads(picnic.data),
+        "data": pdata,
         "supports_comments": picnic.comments is not None,
         "branch": picnic.branch,
         "is_member": viewer_id in (picnic.members or []),
         "is_admin": viewer_id in (picnic.admins or []),
         "is_owner": viewer_id == picnic.owner,
+        "muted_till": picnic_muted_till(pdata, viewer_id)
     }
 
 def user_picnics(user):
@@ -349,11 +361,14 @@ def manage_picnic():
     elif uid not in (picnic.admins or []):
         return jsonify("Forbidden"), 403
 
+    data = json.loads(picnic.data)
+
     return jsonify({
         "members": picnic.members or [],
         "admins": picnic.admins or [],
         "owner": picnic.owner,
         "bans": picnic.bans or [],
+        "muted": data.get("muted", [])
     }), 200
 
 @app.route("/api/picnic/unban", methods=["POST"])
@@ -549,3 +564,121 @@ def original():
         socketio.emit("update_picnic", picnic_summary(picnic, member_id), to=member_id)
 
     return jsonify("Success"), 200
+
+@app.route("/api/picnic/mute", methods=["POST"])
+def mute():
+    uid = check_session(session, allow_bots=False)
+    if not uid:
+        return jsonify("Not Authorized"), 400
+
+    id = request.json.get("id")
+    user_id = request.json.get("user_id")
+    time_unix = request.json.get("time_unix")
+    if id is None or time_unix is None or user_id is None:
+        return jsonify("Bad Request"), 400
+    elif time.time() > time_unix:
+        return jsonify("Bad Request"), 400
+    elif time.time()+(60*60*24*365) < time_unix:
+        return jsonify("User can be muted for less 365 days"), 400
+
+    picnic = Picnic.query.filter_by(id=id).first()
+    if picnic is None:
+        return jsonify("Not Found"), 404
+    elif uid not in (picnic.admins or []):
+        return jsonify("You aren't admin"), 404
+    elif user_id not in (picnic.members or []):
+        return jsonify("That user isn't picnic's member"), 404
+    elif user_id in (picnic.admins or []):
+        return jsonify("You can't mute another admin"), 404
+
+    socketio.emit("muted", {"picnic_id": id, "till_unix": time_unix}, to=user_id)
+
+    data = json.loads(picnic.data)
+    if data.get("muted") is None:
+        data["muted"] = {}
+
+    data["muted"][user_id] = time_unix
+    picnic.data = json.dumps(data)
+    db.session.commit()
+
+    return jsonify("Success"), 200
+
+
+@app.route("/api/picnic/unmute", methods=["POST"])
+def unmute():
+    uid = check_session(session, allow_bots=False)
+    if not uid:
+        return jsonify("Not Authorized"), 400
+
+    id = request.json.get("id")
+    user_id = request.json.get("user_id")
+    if id is None or user_id is None:
+        return jsonify("Bad Request"), 400
+
+    picnic = Picnic.query.filter_by(id=id).first()
+    if picnic is None:
+        return jsonify("Not Found"), 404
+    elif uid not in (picnic.admins or []):
+        return jsonify("You aren't admin"), 404
+    elif user_id not in (picnic.members or []):
+        return jsonify("That user isn't picnic's member"), 404
+
+    socketio.emit("unmuted", {"picnic_id": id, "till_unix": None}, to=user_id)
+
+    data = json.loads(picnic.data)
+    if data.get("muted") is None:
+        data["muted"] = {}
+
+    data["muted"][user_id] = None
+    picnic.data = json.dumps(data)
+    db.session.commit()
+
+    return jsonify("Success"), 200
+
+@app.route("/api/picnic/set_rules", methods=["POST"])
+def set_rules():
+    uid = check_session(session, allow_bots=False)
+    if not uid:
+        return jsonify("Not Authorized"), 400
+
+    id = request.json.get("id")
+    rules = request.json.get("rules")
+    if id is None or rules is None:
+        return jsonify("Bad Request"), 400
+
+    picnic = Picnic.query.filter_by(id=id).first()
+    if picnic is None:
+        return jsonify("Not Found"), 404
+    elif uid != picnic.owner:
+        return jsonify("You aren't owner"), 403
+    elif len(rules) > 10:
+        return jsonify("You can set less or 10 rules"), 403
+
+    for rule in rules:
+        if rule.get("title") is None or rule.get("description") is None:
+            return jsonify("Bad Request"), 400
+
+    data = json.loads(picnic.data)
+    data["rules"] = rules
+    picnic.data = json.dumps(data)
+    db.session.commit()
+
+    return jsonify("Success"), 200
+
+@app.route("/api/picnic/get_rules", methods=["POST"])
+def get_rules():
+    uid = check_session(session, allow_bots=False)
+    if not uid:
+        return jsonify("Not Authorized"), 400
+
+    id = request.json.get("id")
+    if id is None:
+        return jsonify("Bad Request"), 400
+
+    picnic = Picnic.query.filter_by(id=id).first()
+    if picnic is None:
+        return jsonify("Not Found"), 404
+
+    data = json.loads(picnic.data)
+
+    return jsonify(data.get("rules") or []), 200

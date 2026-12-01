@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 import os
 from flask import render_template
 import random
+import openai as oa
 
 load_dotenv()
 
@@ -17,6 +18,7 @@ token_p_avatars = {}
 token_b_cdn = {}
 
 resend.api_key = os.getenv("EMAIL_API_KEY")
+openai = oa.OpenAI(api_key=os.getenv("API_KEY_AI"), base_url=os.getenv("BASE_URL_AI"))
 
 def init_app(app):
     socketio.init_app(app)
@@ -186,3 +188,14 @@ def set_device(data, name, ip, id=None):
         return id
     else:
         data["devices"][id] = None
+
+def ai_task(model, messages, tools=None, type_tools=None, parallel_tool_calls=False):
+    response = openai.chat.completions.create(
+        model=model,
+        messages=messages,
+        tools=tools,
+        tool_choice=type_tools,
+        parallel_tool_calls=parallel_tool_calls
+    )
+
+    return response

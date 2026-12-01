@@ -125,6 +125,17 @@ def create_message():
     if branch_row.owner == 0:
         return jsonify("Forbidden"), 403
 
+    if branch_row.picnic is not None:
+        picnic = Picnic.query.filter_by(id=branch_row.picnic).first()
+        if picnic is not None:
+            picnic_data = json.loads(picnic.data)
+            muted_map = picnic_data.get("muted") or {}
+            muted_until = muted_map.get(str(uid))
+            if muted_until is None:
+                muted_until = muted_map.get(uid)
+            if (muted_until or 0) > time.time():
+                return jsonify("You are muted"), 403
+
     message = BMessage(content=content, branch=branch, cdn=cdn, created_at=int(time.time()), author=user.id, data=json.dumps(data))
 
     db.session.add(message)
