@@ -10,3 +10,4 @@ emoji
 ua-parser
 resend
 openai
+beautifulsoup4

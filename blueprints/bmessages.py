@@ -135,11 +135,17 @@ def create_message():
                 muted_until = muted_map.get(uid)
             if (muted_until or 0) > time.time():
                 return jsonify("You are muted"), 403
+    elif isinstance(content, str) and content and "enc" not in data:
+        content, epoch = encrypt_branch_message(branch_row, content)
+        data["enc"] = {"v": 1, "epoch": epoch}
 
     message = BMessage(content=content, branch=branch, cdn=cdn, created_at=int(time.time()), author=user.id, data=json.dumps(data))
 
     db.session.add(message)
     db.session.commit()
+
+    if branch_row.picnic is None and content:
+        spawn_check_message(message.id)
 
     for member_id in (branch_row.members or []):
         socketio.emit("new_bmessage", message_summary(message), to=member_id)
@@ -196,19 +202,24 @@ def edit_message():
     elif message.author != uid:
         return jsonify("Forbidden"), 403
 
-    message.content = new_content
-    message.edited = True
-
+    branch = Branch.query.filter_by(id=message.branch).first()
     data = message_data(message)
-    if isinstance(enc, dict) and isinstance(enc.get("epoch"), int):
+    if branch is not None and branch.picnic is None and branch.owner != 0 and isinstance(new_content, str) and new_content and not (isinstance(enc, dict) and isinstance(enc.get("epoch"), int)):
+        new_content, epoch = encrypt_branch_message(branch, new_content)
+        data["enc"] = {"v": 1, "epoch": epoch}
+    elif isinstance(enc, dict) and isinstance(enc.get("epoch"), int):
         data["enc"] = {"v": 1, "epoch": enc["epoch"]}
     else:
         data.pop("enc", None)
+
+    message.content = new_content
+    message.edited = True
     message.data = json.dumps(data)
 
     db.session.commit()
 
-    branch = Branch.query.filter_by(id=message.branch).first()
+    if branch is not None and branch.picnic is None and new_content:
+        spawn_check_message(message.id)
 
     for member_id in (branch.members or []):
         socketio.emit("update_bmessage", message_summary(message), to=member_id)

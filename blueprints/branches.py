@@ -16,6 +16,15 @@ def branch_summary(branch, viewer_id=None):
         "name": branch.name,
         "picnic": branch.picnic,
     }
+    if viewer_id is not None:
+        viewer = User.query.filter_by(id=viewer_id).first()
+        if viewer is not None:
+            b_muted = load_data(viewer).get("b_muted")
+            if isinstance(b_muted, dict):
+                entry = b_muted.get(str(branch.id)) or b_muted.get(branch.id) or {}
+                summary["mute_type"] = entry.get("type", 0) if isinstance(entry, dict) else 0
+            else:
+                summary["mute_type"] = 0
     if branch.picnic is not None and viewer_id is not None:
         picnic = Picnic.query.filter_by(id=branch.picnic).first()
         if picnic is not None:
@@ -303,3 +312,62 @@ def leave_branch():
         socketio.emit("rotate_branch_key", {"branch": branch.id}, to=member_id)
 
     return jsonify("Success"), 200
+
+@app.route("/api/branch/mute", methods=["POST"])
+def mute_branch():
+    uid = check_session(session, allow_bots=False)
+    if not uid:
+        return jsonify("Not Authorized"), 400
+
+    id = request.json.get("id")
+    type_mute = request.json.get("type_mute")
+
+    if id is None or type_mute is None:
+        return jsonify("Bad Request"), 400
+    elif type_mute < 0 or type_mute > 2:
+        return jsonify("Bad Request"), 400
+
+    branch = Branch.query.filter_by(id=id).first()
+    user = User.query.filter_by(id=uid).first()
+
+    if branch is None:
+        return jsonify("Not Found"), 404
+    elif branch.owner == 0:
+        return jsonify("Forbidden"), 403
+
+    data = load_data(user)
+    if not isinstance(data.get("b_muted"), dict):
+        data["b_muted"] = {}
+
+    data["b_muted"][str(id)] = {
+        "type": type_mute
+    }
+
+    user.data = json.dumps(data)
+    db.session.commit()
+
+    return jsonify("Success"), 200
+
+@app.route("/api/branch/is_muted", methods=["POST"])
+def is_branch_muted():
+    uid = check_session(session, allow_bots=False)
+    if not uid:
+        return jsonify("Not Authorized"), 400
+
+    id = request.json.get("id")
+
+    branch = Branch.query.filter_by(id=id).first()
+    user = User.query.filter_by(id=uid).first()
+
+    if branch is None:
+        return jsonify("Not Found"), 404
+    elif branch.owner == 0:
+        return jsonify({"type": 0})
+
+    data = load_data(user)
+    b_muted = data.get("b_muted")
+    if not isinstance(b_muted, dict):
+        b_muted = {}
+
+    entry = b_muted.get(str(id)) or b_muted.get(id) or {"type": 0}
+    return jsonify(entry["type"] if isinstance(entry, dict) else 0), 200
