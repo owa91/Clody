@@ -4,6 +4,7 @@ from db import *
 from flask_socketio import emit, join_room, leave_room
 from voice_token import make_token
 from ratelimit import limit_event
+import push
 
 app = Blueprint("bcalls", "bcalls")
 
@@ -82,8 +83,12 @@ def start_call(data):
         "server_addr": server
     }
 
+    caller = User.query.filter_by(id=session["user"]["id"]).first()
+    call_title = branch.name or (caller.display_name if caller else "Звонок Clody")
+
     for member in members:
         emit("new_call", calls[id], to=member)
+        push.send_call(member, call_title, id)
 
     emit("started_call", calls[id])
 

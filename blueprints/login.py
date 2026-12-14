@@ -303,6 +303,8 @@ def register():
 
     return jsonify("Success"), 200
 
+devices_online = {}
+
 @socketio.on("connect")
 def connect(data):
     id = None
@@ -318,9 +320,7 @@ def connect(data):
 
         data = load_data(user)
 
-        if data.get("online"):
-            raise ConnectionRefusedError("You are online")
-        elif data.get("logout_devices_at") is not None and data.get("logout_devices_at") >= session["user"]["login_at"]:
+        if data.get("logout_devices_at") is not None and data.get("logout_devices_at") >= session["user"]["login_at"]:
             raise ConnectionRefusedError("Logged out of all sessions")
         elif data.get("warns") is None:
             data["warns"] = []
@@ -333,6 +333,14 @@ def connect(data):
         if len(active) >= 5:
             emit("banned", active)
             return
+
+        if devices_online.get(user.id) is None:
+            devices_online[user.id] = []
+
+        if session["user"]["device_id"] in devices_online[user.id]:
+            raise ConnectionRefusedError("This device is online")
+
+        devices_online[user.id].append(session["user"]["device_id"])
 
         data["online"] = True
 
@@ -377,6 +385,8 @@ def disconnect():
 
     data = load_data(user)
 
+    devices_online[user.id].remove(session["user"]["device_id"])
+
     data["online"] = False
 
     user.data = json.dumps(data)
@@ -384,7 +394,7 @@ def disconnect():
 
 @app.route("/api/version")
 def get_version():
-    return os.getenv("VERSION") or "3.5.5"
+    return os.getenv("VERSION")
 
 @app.route("/api/session")
 def session_state():

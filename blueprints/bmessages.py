@@ -5,6 +5,7 @@ from ext import *
 import json
 import time
 from flask_socketio import join_room, emit
+import push
 
 app = Blueprint("bmessages", "bmessages")
 
@@ -84,6 +85,16 @@ def get_message():
     if message.branch not in user_branches(uid) and not user.isadmin:
         return jsonify("Forbidden"), 403
 
+    branch = Branch.query.filter_by(id=message.branch)
+    if branch.picnic is not None:
+        picnic = Picnic.query.filter_by(id=branch.picnic).first()
+        data_u = load_data(user)
+        data = json.loads(picnic.data)
+
+        if data.get("is_adult", False):
+            if not data_u.get("is_adult", False):
+                return jsonify("You must be at group Adults before join to picnic"), 403
+
     return jsonify(message_summary(message)), 200
 
 @app.route("/api/bm/create", methods=["POST"])
@@ -125,6 +136,9 @@ def create_message():
     if branch_row.owner == 0:
         return jsonify("Forbidden"), 403
 
+    plain_content = content
+    client_encrypted = isinstance(enc, dict) and isinstance(enc.get("epoch"), int)
+
     if branch_row.picnic is not None:
         picnic = Picnic.query.filter_by(id=branch_row.picnic).first()
         if picnic is not None:
@@ -147,8 +161,16 @@ def create_message():
     if branch_row.picnic is None and content:
         spawn_check_message(message.id)
 
+    push_title = f"{branch_row.name}, {user.display_name}" if branch_row.name else user.display_name
+    if client_encrypted:
+        push_body = "Вложение" if (cdn and not plain_content) else "Новое сообщение"
+    else:
+        push_body = plain_content or ("Вложение" if cdn else "")
+
     for member_id in (branch_row.members or []):
         socketio.emit("new_bmessage", message_summary(message), to=member_id)
+        if member_id != user.id:
+            push.send_push(member_id, push_title, push_body, True, branch, user.avatar)
 
     return jsonify(message_summary(message)), 200
 

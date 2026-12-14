@@ -162,23 +162,24 @@ class UdpMux:
             self.transport.sendto(data, addr)
 
     def datagram_received(self, data, addr):
+        # Always inspect STUN Binding packets by USERNAME ufrag first so port
+        # reuse or reconnects from the same NAT addr never route to a stale peer.
+        if data and data[0] in (0, 1):
+            try:
+                msg = stun.parse_message(data)
+                username = msg.attributes.get("USERNAME")
+                if username:
+                    local_ufrag = username.split(":", 1)[0]
+                    protocol = self.ufrag_map.get(local_ufrag)
+                    if protocol is not None:
+                        self.addr_map[addr] = protocol
+                        protocol.datagram_received(data, addr)
+                        return
+            except ValueError:
+                pass
+
         protocol = self.addr_map.get(addr)
         if protocol is not None:
-            protocol.datagram_received(data, addr)
-            return
-
-        try:
-            msg = stun.parse_message(data)
-        except ValueError:
-            return
-
-        username = msg.attributes.get("USERNAME")
-        if not username:
-            return
-        local_ufrag = username.split(":", 1)[0]
-        protocol = self.ufrag_map.get(local_ufrag)
-        if protocol is not None:
-            self.addr_map[addr] = protocol
             protocol.datagram_received(data, addr)
 
 
@@ -223,6 +224,7 @@ class Peer:
         self.raw_tracks = {}
         self.desired = {}
         self.subscriptions = {}
+        self.drain_tasks = {}
         self.closed = False
 
     async def send(self, payload):
@@ -309,6 +311,10 @@ async def _cleanup_peer(peer):
             removed = await _unsubscribe_peer_from(other, peer.user_id, kind)
             if removed:
                 asyncio.create_task(_renegotiate(other))
+
+    for task in list(peer.drain_tasks.values()):
+        task.cancel()
+    peer.drain_tasks.clear()
 
     try:
         await peer.pc.close()
@@ -443,6 +449,23 @@ async def ws_handler(request):
                     peer.raw_tracks[track.kind] = track
                     peer.published[track.kind] = track
 
+                    # Keep the incoming RemoteStreamTrack drained via MediaRelay
+                    # even before anyone subscribes, so stale audio frames never
+                    # pile up in the receiver queue while waiting for answer.
+                    old_drain = peer.drain_tasks.pop(track.kind, None)
+                    if old_drain is not None:
+                        old_drain.cancel()
+
+                    async def _drain_track(t):
+                        proxy = relay.subscribe(t, buffered=False)
+                        try:
+                            while not peer.closed:
+                                await proxy.recv()
+                        except Exception:
+                            pass
+
+                    peer.drain_tasks[track.kind] = asyncio.create_task(_drain_track(track))
+
                     async def fanout():
                         if not _can_publish(call_id, peer.user_id, track.kind):
                             return
@@ -456,6 +479,9 @@ async def ws_handler(request):
 
                     @track.on("ended")
                     def on_ended():
+                        task = peer.drain_tasks.pop(track.kind, None)
+                        if task is not None:
+                            task.cancel()
                         asyncio.create_task(_remove_published_track(peer, track.kind))
 
                 @pc.on("connectionstatechange")
@@ -503,30 +529,36 @@ async def ws_handler(request):
                             if t.kind == kind
                             and t not in used_transceivers
                             and getattr(t, "_offerDirection", None) in ("sendonly", "sendrecv")
+                            and not (
+                                getattr(t.sender, "_RTCRtpSender__rtp_task", None) is not None
+                                and getattr(t.sender, "_RTCRtpSender__rtp_task", None).done()
+                            )
                         ),
                         None,
                     )
                     if free_t is not None:
-                        relayed = relay.subscribe(track, buffered=False)
+                        relayed = relay.subscribe(track, buffered=(kind == "audio"))
                         free_t.sender.replaceTrack(relayed)
                         free_t.direction = "sendonly"
                         peer.subscriptions[key] = free_t
                         used_transceivers.add(free_t)
+
+                answer = await peer.pc.createAnswer()
+                _current_candidate_ip = candidate_ip
+                await peer.pc.setLocalDescription(answer)
 
                 mid_map = {
                     t.mid: {"author": author_id, "kind": kind}
                     for (author_id, kind), t in peer.subscriptions.items()
                     if t.mid is not None
                 }
-                await peer.send({"type": "mid_map", "map": mid_map})
-
-                answer = await peer.pc.createAnswer()
-                await peer.pc.setLocalDescription(answer)
                 await peer.send({
                     "type": "answer",
                     "sdp": peer.pc.localDescription.sdp,
                     "sdp_type": peer.pc.localDescription.type,
+                    "mid_map": mid_map,
                 })
+                await peer.send({"type": "mid_map", "map": mid_map})
 
             elif mtype == "answer":
                 sdp = data.get("sdp")

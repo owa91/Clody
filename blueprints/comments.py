@@ -77,6 +77,15 @@ def get_comment():
     if comment is None:
         return jsonify("Not Found"), 404
 
+    picnic = Picnic.query.filter_by(id=comment.picnic)
+    user = User.query.filter_by(id=uid).first()
+    data_u = load_data(user)
+    data = json.loads(picnic.data)
+
+    if data.get("is_adult", False):
+        if not data_u.get("is_adult", False):
+            return jsonify("You must be at group Adults before join to picnic"), 403
+
     return jsonify(comment_summary(comment, uid)), 200
 
 @app.route("/api/comment/create", methods=["POST"])
@@ -110,6 +119,13 @@ def create_comment():
         return jsonify("You need to be member to send comments"), 403
     elif (muted_until or 0) > time.time():
         return jsonify("You are muted"), 403
+
+    user = User.query.filter_by(id=uid).first()
+    data_u = load_data(user)
+
+    if data.get("is_adult", False):
+        if not data_u.get("is_adult", False):
+            return jsonify("You must be at group Adults before join to picnic"), 403
 
     if answer_to is not None:
         parent = Comment.query.filter_by(id=answer_to).first()

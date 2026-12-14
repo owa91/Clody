@@ -1,7 +1,11 @@
 import time
 import re
+
+from flask_sqlalchemy.model import Model
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask import Blueprint, request, session, jsonify
+
+from db import Rewind
 from ext import *
 from db import *
 import json
@@ -29,7 +33,8 @@ def get_settings():
         "description": data.get("description") or "",
         "color": data.get("color") or "",
         "thought": data.get("thought") or "",
-        "devices": data.get("devices")
+        "devices": data.get("devices"),
+        "is_adult": bool(data.get("is_adult") or data.get("adult"))
     }), 200
 
 DESCRIPTION_MAX = 300
@@ -57,6 +62,15 @@ def set_settings():
     data = load_data(user)
 
     if settings is not None:
+        if isinstance(settings, dict) and not (data.get("is_adult") or data.get("adult")):
+            settings = dict(settings)
+            for key in (
+                "show_sensitive_in_chat",
+                "skip_adult_picnic_warning",
+                "show_sensitive_in_feed",
+                "skip_publish_sensitive_warning",
+            ):
+                settings[key] = False
         data["settings"] = settings
 
     if "description" in body:
@@ -159,3 +173,38 @@ def logout():
     session["user"] = None
 
     return jsonify("Success"), 200
+
+@app.route("/api/rewinds/get")
+def get_rewinds():
+    uid = check_session(session, allow_bots=False)
+    if not uid:
+        return jsonify("Not Authorized"), 400
+
+    rewinds = {}
+    for rewind in Rewind.query.filter_by(uid=uid).all():
+        is_read = bool(rewind.read) and str(rewind.read).strip().lower() not in ("false", "0", "")
+        rewinds[rewind.year] = {
+            "read": is_read,
+        }
+
+    return jsonify(rewinds), 200
+
+@app.route("/api/rewinds/open", methods=["POST"])
+def open_rewind():
+    uid = check_session(session, allow_bots=False)
+    if not uid:
+        return jsonify("Not Authorized"), 400
+
+    year = (request.json or {}).get("year")
+    if year is None:
+        return jsonify("Bad Request"), 400
+
+    rewind = Rewind.query.filter_by(uid=uid, year=int(year)).first()
+    if rewind is None:
+        return jsonify("Not Found"), 404
+
+    if not (bool(rewind.read) and str(rewind.read).strip().lower() not in ("false", "0", "")):
+        rewind.read = True
+        db.session.commit()
+
+    return jsonify(json.loads(rewind.data)), 200

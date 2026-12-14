@@ -11,3 +11,8 @@ ua-parser
 resend
 openai
 beautifulsoup4
+scikit-learn
+numpy
+didit-sdk
+firebase-admin
+pillow

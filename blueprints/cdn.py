@@ -251,3 +251,14 @@ def get_avatar(filename):
         return safe_send("cdn/avatars", filename)
     except FileNotFoundError:
         abort(404)
+
+@app.get("/cdn/emojies/<filename>")
+def get_emoji(filename):
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+    if not uid:
+        return jsonify("Not Authorized"), 400
+
+    try:
+        return safe_send("cdn/emojies", filename)
+    except FileNotFoundError:
+        abort(404)

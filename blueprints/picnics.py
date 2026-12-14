@@ -48,7 +48,8 @@ def picnic_summary(picnic, viewer_id=None):
         "is_member": viewer_id in (picnic.members or []),
         "is_admin": viewer_id in (picnic.admins or []),
         "is_owner": viewer_id == picnic.owner,
-        "muted_till": picnic_muted_till(pdata, viewer_id)
+        "muted_till": picnic_muted_till(pdata, viewer_id),
+        "is_adult": pdata.get("is_adult", False)
     }
 
 def user_picnics(user):
@@ -211,6 +212,7 @@ def edit_picnic():
     admins = request.json.get("admins")
     description = request.json.get("description")
     branch = request.json.get("branch")
+    is_adult = request.json.get("is_adult")
 
     if id is None or name is None or comments is None or admins is None or len(name) > 30 or branch is None:
         return jsonify("Bad Request"), 400
@@ -243,11 +245,30 @@ def edit_picnic():
 
     picnic.name = name
     picnic.link = link
-    picnic.admins = admins
-
     data = json.loads(picnic.data)
     data["description"] = description
-    picnic.data = json.dumps(data)
+
+    was_adult = bool(data.get("is_adult", False))
+    if is_adult:
+        for admin in admins:
+            user = User.query.filter_by(id=admin).first()
+            admin_data = load_data(user)
+
+            if not (admin_data.get("is_adult", False) or admin_data.get("adult", False)):
+                return jsonify("Every admin must be adult"), 403
+
+        data["is_adult"] = True
+
+        if not was_adult:
+            for member in picnic.members:
+                send_message(
+                    member,
+                    f"Привет! Доступ к пикнику **{name}** стал только для группы Взрослые. Если вам неприятно смотреть на деликатный контент, вы можете выйти из него"
+                )
+    else:
+        data["is_adult"] = False
+
+    picnic.admins = admins
 
     if comments and picnic.comments is None:
         picnic.comments = []
@@ -260,7 +281,7 @@ def edit_picnic():
     if branch and picnic.branch is None:
         chat = Branch(name=f"Лавочка пикника {picnic.name}", members=list(picnic.members or []), ispm=False, picnic=picnic.id, owner=uid)
         db.session.add(chat)
-        db.session.flush()  # assign chat.id before it goes into picnic.branch / members
+        db.session.flush()
         picnic.branch = chat.id
         for member_id in (picnic.members or []):
             member = User.query.filter_by(id=member_id).first()
@@ -279,6 +300,7 @@ def edit_picnic():
             db.session.delete(chat)
         picnic.branch = None
 
+    picnic.data = json.dumps(data)
     db.session.commit()
 
     for member_id in (picnic.members or []):
@@ -415,6 +437,12 @@ def join_picnic():
         return jsonify("You are member"), 403
 
     user = User.query.filter_by(id=uid).first()
+    data_u = load_data(user)
+    data = json.loads(picnic.data)
+
+    if data.get("is_adult", False):
+        if not data_u.get("is_adult", False):
+            return jsonify("You must be at group Adults before join to picnic"), 403
 
     picnic.members = (picnic.members or []) + [user.id]
     set_user_picnics(user, user_picnics(user) + [picnic.id])
@@ -532,6 +560,14 @@ def get_comments():
         return jsonify("Not Found"), 404
     elif uid in (picnic.bans or []):
         return jsonify("Forbidden"), 403
+
+    user = User.query.filter_by(id=uid).first()
+    data_u = load_data(user)
+    data = json.loads(picnic.data)
+
+    if data.get("is_adult", False):
+        if not data_u.get("is_adult", False):
+            return jsonify("You must be at group Adults before join to picnic"), 403
 
     return jsonify(picnic.comments), 200
 
@@ -680,5 +716,11 @@ def get_rules():
         return jsonify("Not Found"), 404
 
     data = json.loads(picnic.data)
+    user = User.query.filter_by(id=uid).first()
+    data_u = load_data(user)
+
+    if data.get("is_adult", False):
+        if not data_u.get("is_adult", False):
+            return jsonify("You must be at group Adults before join to picnic"), 403
 
     return jsonify(data.get("rules") or []), 200

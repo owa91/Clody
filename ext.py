@@ -17,6 +17,7 @@ import os
 from flask import render_template
 import random
 import openai as oa
+import push
 
 load_dotenv()
 
@@ -177,6 +178,8 @@ def send_message(id, message):
         to=id,
     )
 
+    push.send_push(id, f"Системное уведомление", message, True, 0, "https://clody.lol/app/favicon.ico")
+
 def send_email(to, subject, template, **context):
     try:
         resend.Emails.send({
@@ -218,7 +221,6 @@ violance_types = {
     "illicit": {"time": 60*60*24*40, "message": "Незаконные действия", "system": "В Clody запрещено завлекать, пропагандировать или совершать преступные действия"},
     "illicit/violent": {"time": -1, "message": "Незаконные действия(грубое нарушение)", "system": "В Clody запрещено завлекать, пропагандировать или совершать преступные действия"},
     "self-harm/instructions": {"time": -1, "message": "Причинение вреда", "system": "В Clody запрещено советовать или давать инструкции, как совершить самоубийство или причинить себе вред"},
-    "sexual": {"time": 60*60*24*180, "message": "Сексуализация", "system": "В Clody запрещён контент сексуального характера, эротика, откровенные описания"},
     "sexual/minors": {"time": -1, "message": "Сексуализация несовершеннолетних", "system": "В Clody запрещена сексуализация несовершеннолетних"},
     "violence": {"time": 60*60*24*180, "message": "Шок-контент", "system": "В Clody запрещёны описания или изображения смерти, насилия, жестокости и тяжёлых травм"}
 }
@@ -355,6 +357,7 @@ def check_message(message_id: int):
 
         if not triggered:
             return None
+
 
         user_to_warn = User.query.filter_by(id=message.author).first()
         if user_to_warn is None:

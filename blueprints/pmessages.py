@@ -4,6 +4,7 @@ from db import *
 from ext import *
 import json
 import time
+import push
 
 app = Blueprint("pmessages", "pmessages")
 
@@ -34,8 +35,12 @@ def is_admin_of(picnic, uid):
 
 def broadcast(picnic, event, message):
     admins = picnic.admins or []
+    push_body = (message.content or "").strip() or ("Вложение" if (message.cdn or []) else "Новый пост")
     for member_id in (picnic.members or []):
         socketio.emit(event, message_summary(message, viewer_is_admin=member_id in admins), to=member_id)
+
+        if event == "new_pmessage" and member_id != message.author:
+            push.send_push(member_id, f"{picnic.name}", push_body, False, picnic.id, picnic.avatar)
 
 @app.route("/api/pm/list", methods=["POST"])
 def list_pm():
@@ -85,6 +90,14 @@ def get_pm():
     picnic = Picnic.query.filter_by(id=message.picnic).first()
     if picnic is None:
         return jsonify("Not Found"), 404
+
+    user = User.query.filter_by(id=uid).first()
+    data_u = load_data(user)
+    data = json.loads(picnic.data)
+
+    if data.get("is_adult", False):
+        if not data_u.get("is_adult", False):
+            return jsonify("You must be at group Adults before join to picnic"), 403
 
     return jsonify(message_summary(message, uid, is_admin_of(picnic, uid))), 200
 
