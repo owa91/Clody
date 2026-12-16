@@ -108,6 +108,7 @@ class Bot(db.Model):
     owner = db.Column(db.Integer, nullable=False)
     token = db.Column(db.String(), nullable=False)
     user = db.Column(db.Integer, nullable=False)
+    data = db.Column(db.String(), nullable=False, default="{}")
 
 class Polls(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -181,6 +182,10 @@ def migrate_columns():
     report_cols = {c["name"] for c in inspector.get_columns("report")}
     if "is_picnic" not in report_cols:
         db.session.execute(text('ALTER TABLE report ADD COLUMN is_picnic BOOLEAN NOT NULL DEFAULT 0'))
+
+    bot_cols = {c["name"] for c in inspector.get_columns("bot")}
+    if "data" not in bot_cols:
+        db.session.execute(text("ALTER TABLE bot ADD COLUMN data VARCHAR NOT NULL DEFAULT '{}'"))
 
     db.session.commit()
 

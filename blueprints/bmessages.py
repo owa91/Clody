@@ -17,17 +17,29 @@ def message_data(message):
     except (TypeError, ValueError):
         return {}
 
-def message_summary(message):
+def message_summary(message, viewer_is_bot=False):
+    mdata = message_data(message)
+    content = message.content
+    if viewer_is_bot and isinstance(content, str) and content:
+        enc_meta = mdata.get("enc")
+        if isinstance(enc_meta, dict) and enc_meta.get("epoch"):
+            try:
+                plain = decrypt_branch_message(message.branch, enc_meta.get("epoch"), content)
+                if plain is not None:
+                    content = plain
+                    mdata = {k: v for k, v in mdata.items() if k != "enc"}
+            except Exception:
+                pass
     return {
         "id": message.id,
         "branch": message.branch,
         "author": message.author,
-        "content": message.content,
+        "content": content,
         "cdn": message.cdn,
         "edited": message.edited,
         "created_at": message.created_at,
         "read": message.read,
-        "data": message_data(message),
+        "data": mdata,
     }
 
 def user_branches(uid):
@@ -61,7 +73,7 @@ def list_messages():
     rows.reverse()
 
     return jsonify({
-        "messages": [message_summary(m) for m in rows],
+        "messages": [message_summary(m, viewer_is_bot=bool(user and user.isbot)) for m in rows],
         "has_more": has_more,
     }), 200
 
@@ -85,8 +97,8 @@ def get_message():
     if message.branch not in user_branches(uid) and not user.isadmin:
         return jsonify("Forbidden"), 403
 
-    branch = Branch.query.filter_by(id=message.branch)
-    if branch.picnic is not None:
+    branch = Branch.query.filter_by(id=message.branch).first()
+    if branch is not None and branch.picnic is not None:
         picnic = Picnic.query.filter_by(id=branch.picnic).first()
         data_u = load_data(user)
         data = json.loads(picnic.data)
@@ -95,7 +107,7 @@ def get_message():
             if not data_u.get("is_adult", False):
                 return jsonify("You must be at group Adults before join to picnic"), 403
 
-    return jsonify(message_summary(message)), 200
+    return jsonify(message_summary(message, viewer_is_bot=bool(user and user.isbot))), 200
 
 @app.route("/api/bm/create", methods=["POST"])
 def create_message():
@@ -167,12 +179,20 @@ def create_message():
     else:
         push_body = plain_content or ("Вложение" if cdn else "")
 
+    bot_members = {
+        m.id
+        for m in User.query.filter(User.id.in_(branch_row.members or []), User.isbot == True).all()
+    }
+    plain_summary = message_summary(message, viewer_is_bot=True) if bot_members else None
+    enc_summary = message_summary(message)
+
     for member_id in (branch_row.members or []):
-        socketio.emit("new_bmessage", message_summary(message), to=member_id)
+        payload = plain_summary if member_id in bot_members else enc_summary
+        socketio.emit("new_bmessage", payload, to=member_id)
         if member_id != user.id:
             push.send_push(member_id, push_title, push_body, True, branch, user.avatar)
 
-    return jsonify(message_summary(message)), 200
+    return jsonify(message_summary(message, viewer_is_bot=bool(user and user.isbot))), 200
 
 @app.route("/api/bm/mark_read", methods=["POST"])
 def mark_read():
@@ -243,10 +263,19 @@ def edit_message():
     if branch is not None and branch.picnic is None and new_content:
         spawn_check_message(message.id)
 
-    for member_id in (branch.members or []):
-        socketio.emit("update_bmessage", message_summary(message), to=member_id)
+    bot_members = {
+        m.id
+        for m in User.query.filter(User.id.in_(branch.members or []), User.isbot == True).all()
+    }
+    plain_summary = message_summary(message, viewer_is_bot=True) if bot_members else None
+    enc_summary = message_summary(message)
 
-    return jsonify(message_summary(message)), 200
+    for member_id in (branch.members or []):
+        payload = plain_summary if member_id in bot_members else enc_summary
+        socketio.emit("update_bmessage", payload, to=member_id)
+
+    author_user = User.query.filter_by(id=uid).first()
+    return jsonify(message_summary(message, viewer_is_bot=bool(author_user and author_user.isbot))), 200
 
 @app.route("/api/bm/delete", methods=["POST"])
 def delete_message():

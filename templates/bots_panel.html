@@ -1,162 +1,403 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Боты · Clody</title>
+<title>Bots · Clody</title>
 <link rel="icon" href="/app/favicon.ico" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+<script src="https://unpkg.com/blockly/blockly.min.js"></script>
 <style>
   :root {
-    --bg: #08080a;
-    --panel: #0e0e12;
-    --elevated: #16161c;
-    --raised: #1f1f27;
-    --accent: #7c3aed;
-    --accent-hover: #8b4ff5;
-    --purple-100: #efe6ff;
+    --neutral-950: #08080a;
+    --neutral-900: #0e0e12;
+    --neutral-800: #16161c;
+    --neutral-700: #1f1f27;
+
+    --purple-500: #7c3aed;
+    --purple-400: #9d5cf0;
     --purple-300: #c4a3f5;
+    --purple-100: #efe6ff;
     --purple-500-rgb: 124, 58, 237;
     --purple-400-rgb: 157, 92, 240;
-    --text: #ededef;
-    --muted: #8e909a;
+
+    --accent: var(--purple-500);
+    --accent-hover: #8b4ff5;
+    --text-primary: #ededef;
+    --text-muted: #8e909a;
     --danger: #ff6b8a;
     --danger-rgb: 255, 107, 138;
-    --border: rgba(255, 255, 255, 0.08);
-    --border-strong: rgba(255, 255, 255, 0.12);
-    --glass: rgba(10, 9, 14, 0.6);
+    --online: #22c55e;
+    --online-rgb: 34, 197, 94;
+    --warn: #fbbf24;
+
+    --radius-xs: 6px;
+    --radius-sm: 8px;
+    --radius-md: 10px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+    --radius-2xl: 20px;
+    --radius-full: 999px;
+
+    --shadow-md: 0 1px 3px rgba(0, 0, 0, 0.45), 0 6px 16px rgba(0, 0, 0, 0.36);
+    --shadow-xl: 0 4px 12px rgba(0, 0, 0, 0.55), 0 24px 64px rgba(0, 0, 0, 0.5);
+    --glow-accent: 0 1px 3px rgba(var(--purple-500-rgb), 0.3), 0 2px 8px rgba(var(--purple-500-rgb), 0.18);
+    --focus-ring: 0 0 0 3px rgba(var(--purple-500-rgb), 0.3);
+
+    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color-scheme: dark;
   }
 
   * { box-sizing: border-box; }
 
-  body {
+  html, body {
+    height: 100%;
     margin: 0;
-    min-height: 100vh;
-    background:
-      radial-gradient(1100px 500px at 80% -10%, rgba(var(--purple-500-rgb), 0.14), transparent 60%),
-      var(--bg);
-    color: var(--text);
-    font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  }
+
+  body {
+    background: var(--neutral-950);
+    color: var(--text-primary);
+    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
-  a { color: var(--purple-300); text-decoration: none; }
-  a:hover { text-decoration: underline; }
-
-  .shell {
-    max-width: 780px;
-    margin: 0 auto;
-    padding: 34px 20px 80px;
+  button, input, textarea, select {
+    font-family: inherit;
   }
 
-  /* ---- header ---- */
-  .top {
+  a {
+    color: var(--purple-300);
+    text-decoration: none;
+  }
+  a:hover {
+    text-decoration: underline;
+  }
+
+  /* ---- App Shell ---- */
+  .layout {
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ---- Left Sidebar ---- */
+  .sidebar {
+    width: 268px;
+    flex-shrink: 0;
+    background: var(--neutral-900);
+    display: flex;
+    flex-direction: column;
+    padding: 18px 14px;
+    gap: 18px;
+    overflow-y: auto;
+  }
+
+  .brand {
     display: flex;
     align-items: center;
-    gap: 12px;
-    margin-bottom: 8px;
+    gap: 11px;
+    padding: 4px 6px;
   }
 
-  .mark {
-    width: 40px;
-    height: 40px;
-    flex-shrink: 0;
-    border-radius: 12px;
+  .brand-mark {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-lg);
     background: var(--accent);
     color: #fff;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 2px 12px rgba(var(--purple-500-rgb), 0.4);
+    flex-shrink: 0;
+    box-shadow: var(--glow-accent);
   }
-  .mark svg { width: 21px; height: 21px; }
+  .brand-mark svg { width: 19px; height: 19px; }
 
-  .top h1 {
-    margin: 0;
-    font-size: 21px;
-    font-weight: 800;
-    letter-spacing: -0.3px;
+  .brand-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
   }
-  .top .back { margin-left: auto; font-size: 13.5px; font-weight: 600; }
-
-  .lead {
-    color: var(--muted);
-    font-size: 14px;
-    line-height: 1.6;
-    margin: 0 0 26px;
-    max-width: 60ch;
+  .brand-title {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.25px;
+    color: var(--text-primary);
+    line-height: 1.2;
+  }
+  .brand-sub {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text-muted);
   }
 
-  /* ---- toolbar ---- */
-  .toolbar {
+  .nav-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .nav-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    padding: 0 10px 6px;
+  }
+
+  .nav-item {
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 13.5px;
+    font-weight: 600;
+    padding: 10px 12px;
+    border-radius: var(--radius-md);
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 16px;
+    gap: 10px;
+    cursor: pointer;
+    text-align: left;
+    transition: background-color 140ms ease, color 140ms ease;
   }
-  .toolbar h2 {
-    margin: 0;
-    font-size: 13px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.6px;
-    color: var(--muted);
+  .nav-item svg {
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+  }
+  .nav-item:hover {
+    background: var(--neutral-800);
+    color: var(--text-primary);
+  }
+  .nav-item.active {
+    background: rgba(var(--purple-500-rgb), 0.18);
+    color: var(--purple-100);
+  }
+  .nav-item.active svg {
+    color: var(--purple-300);
   }
 
+  .nav-count {
+    margin-left: auto;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: var(--radius-full);
+    background: var(--neutral-800);
+    color: var(--text-muted);
+  }
+  .nav-item.active .nav-count {
+    background: rgba(var(--purple-500-rgb), 0.28);
+    color: var(--purple-100);
+  }
+
+  /* Quick bot list in sidebar */
+  .sidebar-bots {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow-y: auto;
+  }
+
+  .sb-mini-bot {
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: var(--text-primary);
+    padding: 8px 10px;
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    cursor: pointer;
+    text-align: left;
+    transition: background-color 140ms ease;
+  }
+  .sb-mini-bot:hover {
+    background: var(--neutral-800);
+  }
+
+  .sb-mini-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+    overflow: hidden;
+  }
+  .sb-mini-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+  .sb-mini-meta {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .sb-mini-name {
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sb-mini-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sb-mini-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--online);
+    flex-shrink: 0;
+  }
+
+  .sidebar-empty {
+    padding: 8px 10px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+  }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding-top: 8px;
+  }
+  .back-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: var(--radius-md);
+    background: var(--neutral-800);
+    color: var(--text-primary);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 140ms ease;
+  }
+  .back-link:hover {
+    background: var(--neutral-700);
+    text-decoration: none;
+  }
+  .back-link svg { width: 16px; height: 16px; color: var(--text-muted); }
+
+  /* ---- Main Workspace ---- */
+  .main {
+    flex: 1;
+    min-width: 0;
+    overflow-y: auto;
+    background:
+      radial-gradient(960px 440px at 85% -15%, rgba(var(--purple-500-rgb), 0.11), transparent 60%),
+      var(--neutral-950);
+  }
+
+  .main-inner {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 32px 28px 72px;
+  }
+
+  .page-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .page-head h1 {
+    margin: 0 0 6px;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+  .page-head p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--text-muted);
+    max-width: 58ch;
+  }
+
+  .view { display: none; }
+  .view.active { display: block; animation: fadeIn 180ms ease; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ---- Buttons ---- */
   .btn {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 7px;
-    border: 1px solid var(--border);
-    background: var(--glass);
-    backdrop-filter: blur(14px) saturate(140%);
-    -webkit-backdrop-filter: blur(14px) saturate(140%);
-    color: var(--text);
-    font: inherit;
+    border: none;
+    background: var(--neutral-800);
+    color: var(--text-primary);
     font-size: 13.5px;
     font-weight: 600;
     padding: 9px 15px;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     cursor: pointer;
-    transition: background-color 140ms ease, border-color 140ms ease, transform 140ms cubic-bezier(0.2, 1.2, 0.4, 1);
+    text-decoration: none;
+    transition: background-color 140ms ease, transform 140ms ease;
   }
-  .btn:hover { background: rgba(255, 255, 255, 0.06); transform: translateY(-1px); }
-  .btn:active { transform: translateY(0) scale(0.97); }
+  .btn:hover:not(:disabled) {
+    background: var(--neutral-700);
+    text-decoration: none;
+  }
+  .btn:active:not(:disabled) { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
   .btn svg { width: 16px; height: 16px; }
 
   .btn-primary {
     background: var(--accent);
-    border-color: transparent;
     color: #fff;
-    box-shadow: 0 1px 3px rgba(var(--purple-500-rgb), 0.3);
+    box-shadow: var(--glow-accent);
   }
-  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
 
-  .btn-danger { color: var(--danger); border-color: rgba(var(--danger-rgb), 0.28); }
-  .btn-danger:hover { background: rgba(var(--danger-rgb), 0.1); border-color: rgba(var(--danger-rgb), 0.45); }
+  .btn-danger {
+    background: rgba(var(--danger-rgb), 0.14);
+    color: var(--danger);
+  }
+  .btn-danger:hover:not(:disabled) { background: rgba(var(--danger-rgb), 0.24); }
 
-  .btn-sm { padding: 6px 11px; font-size: 12.5px; border-radius: 8px; }
+  .btn-sm {
+    padding: 6px 11px;
+    font-size: 12.5px;
+    border-radius: var(--radius-sm);
+  }
 
-  /* ---- bot cards ---- */
-  .list { display: flex; flex-direction: column; gap: 10px; }
+  /* ---- Bot Cards ---- */
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
 
   .bot {
     display: flex;
     align-items: flex-start;
     gap: 14px;
-    padding: 15px 16px;
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    background: var(--panel);
-    animation: rise 260ms cubic-bezier(0.2, 1.05, 0.35, 1) both;
-  }
-
-  @keyframes rise {
-    from { opacity: 0; transform: translateY(8px); }
-    to { opacity: 1; transform: translateY(0); }
+    padding: 16px 18px;
+    border-radius: var(--radius-xl);
+    background: var(--neutral-900);
   }
 
   .bot-avatar {
@@ -179,31 +420,43 @@
   .bot-name {
     display: flex;
     align-items: center;
-    gap: 8px;
+    flex-wrap: wrap;
+    gap: 7px;
     font-size: 15.5px;
     font-weight: 700;
   }
   .bot-badge {
     flex-shrink: 0;
-    font-size: 9.5px;
-    font-weight: 800;
-    letter-spacing: 0.6px;
-    padding: 2px 6px;
-    border-radius: 5px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    padding: 2px 7px;
+    border-radius: var(--radius-xs);
     background: rgba(var(--purple-500-rgb), 0.22);
     color: var(--purple-300);
     text-transform: uppercase;
   }
-  .bot-handle { font-size: 13px; color: var(--muted); margin-top: 1px; }
+  .bot-badge.oauth {
+    background: rgba(var(--online-rgb), 0.16);
+    color: var(--online);
+  }
+  .bot-handle {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
   .bot-desc {
     margin: 8px 0 0;
     font-size: 13.5px;
     line-height: 1.5;
-    color: var(--text);
+    color: var(--text-primary);
     white-space: pre-wrap;
     word-break: break-word;
   }
-  .bot-desc.empty { color: var(--muted); font-style: italic; }
+  .bot-desc.empty {
+    color: var(--text-muted);
+    font-style: italic;
+  }
 
   .bot-actions {
     display: flex;
@@ -212,56 +465,327 @@
     margin-top: 12px;
   }
 
-  /* ---- states ---- */
+  /* ---- States ---- */
   .state {
     text-align: center;
-    padding: 60px 20px;
-    color: var(--muted);
+    padding: 56px 20px;
+    border-radius: var(--radius-xl);
+    background: var(--neutral-900);
+    color: var(--text-muted);
   }
-  .state svg { width: 46px; height: 46px; opacity: 0.5; margin-bottom: 14px; }
-  .state p { margin: 0 0 6px; font-size: 15px; }
-  .state small { font-size: 13px; }
+  .state svg { width: 42px; height: 42px; opacity: 0.5; margin-bottom: 12px; }
+  .state p { margin: 0 0 6px; font-size: 15px; color: var(--text-primary); font-weight: 600; }
+  .state small { font-size: 13px; color: var(--text-muted); }
 
   .spinner {
     width: 26px;
     height: 26px;
-    margin: 60px auto;
-    border: 3px solid rgba(var(--purple-400-rgb), 0.22);
-    border-top-color: var(--purple-300);
+    margin: 56px auto;
     border-radius: 50%;
+    background: conic-gradient(from 0deg, var(--accent), transparent 70%);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 0);
+    mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 0);
     animation: spin 700ms linear infinite;
   }
   @keyframes spin { to { transform: rotate(360deg); } }
 
-  /* ---- connect hint ---- */
+  /* ---- Connect Hint ---- */
   .hint {
-    margin-top: 30px;
+    margin-top: 20px;
     padding: 16px 18px;
-    border: 1px solid var(--border);
-    border-left: 2px solid var(--accent);
-    border-radius: 12px;
-    background: rgba(var(--purple-500-rgb), 0.06);
+    border-radius: var(--radius-xl);
+    background: rgba(var(--purple-500-rgb), 0.08);
   }
-  .hint h3 { margin: 0 0 8px; font-size: 13.5px; font-weight: 700; }
-  .hint p { margin: 0 0 10px; font-size: 13px; line-height: 1.6; color: var(--muted); }
-  .hint code, .code {
+  .hint h3 { margin: 0 0 6px; font-size: 13.5px; font-weight: 700; }
+  .hint p { margin: 0 0 10px; font-size: 13px; line-height: 1.55; color: var(--text-muted); }
+  .code {
     font-family: 'SF Mono', 'Cascadia Code', Consolas, monospace;
     font-size: 12.5px;
-    background: var(--elevated);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 2px 7px;
+    background: var(--neutral-800);
+    border-radius: var(--radius-sm);
+    padding: 6px 10px;
     color: var(--purple-100);
     word-break: break-all;
+    display: inline-block;
   }
 
-  /* ---- modal ---- */
+  /* ---- OAuth Sandbox ---- */
+  .panel {
+    background: var(--neutral-900);
+    border-radius: var(--radius-xl);
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+
+  .sb-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .sb-field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+
+  .sb-input, .sb-select {
+    width: 100%;
+    background: var(--neutral-800);
+    border: none;
+    border-radius: var(--radius-md);
+    padding: 10px 13px;
+    color: var(--text-primary);
+    font-size: 13.5px;
+    outline: none;
+    transition: box-shadow 150ms ease, background-color 150ms ease;
+  }
+  .sb-input:focus, .sb-select:focus {
+    background: var(--neutral-700);
+    box-shadow: var(--focus-ring);
+  }
+
+  .sb-scopes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .sb-scope {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 10px 12px;
+    border-radius: var(--radius-lg);
+    background: var(--neutral-800);
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 140ms ease;
+  }
+  .sb-scope:hover { background: var(--neutral-700); }
+  .sb-scope input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent);
+    margin: 0;
+    cursor: pointer;
+  }
+  .sb-scope-info {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+  .sb-scope-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .sb-scope-key {
+    font-family: 'SF Mono', 'Cascadia Code', Consolas, monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .sb-scope-warn {
+    color: var(--warn);
+    font-weight: 700;
+  }
+
+  .sb-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .sb-session-box {
+    background: var(--neutral-800);
+    border-radius: var(--radius-lg);
+    padding: 14px 16px;
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .sb-session-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .sb-session-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    min-width: 100px;
+  }
+  .sb-session-url {
+    flex: 1;
+    min-width: 180px;
+    font-family: 'SF Mono', 'Cascadia Code', Consolas, monospace;
+    font-size: 12.5px;
+    color: var(--purple-100);
+    background: var(--neutral-900);
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    word-break: break-all;
+  }
+  .sb-data-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-top: 2px;
+  }
+
+  .sb-log-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 4px 0 12px;
+  }
+  .sb-log-head h2 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--text-muted);
+  }
+
+  .sb-log {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .sb-log-empty {
+    background: var(--neutral-900);
+    border-radius: var(--radius-xl);
+    padding: 24px;
+    text-align: center;
+    font-size: 13.5px;
+    color: var(--text-muted);
+  }
+  .sb-entry {
+    background: var(--neutral-900);
+    border-radius: var(--radius-xl);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .sb-entry-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .sb-method {
+    font-family: 'SF Mono', 'Cascadia Code', Consolas, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: var(--radius-xs);
+    background: rgba(var(--purple-500-rgb), 0.22);
+    color: var(--purple-300);
+  }
+  .sb-url {
+    font-family: 'SF Mono', 'Cascadia Code', Consolas, monospace;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .sb-status {
+    font-family: 'SF Mono', 'Cascadia Code', Consolas, monospace;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: var(--radius-full);
+  }
+  .sb-status.ok { background: rgba(var(--online-rgb), 0.16); color: var(--online); }
+  .sb-status.err { background: rgba(var(--danger-rgb), 0.16); color: var(--danger); }
+  .sb-time { margin-left: auto; font-size: 11.5px; color: var(--text-muted); }
+
+  .sb-code-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .sb-code-block {
+    background: var(--neutral-800);
+    border-radius: var(--radius-md);
+    padding: 11px 13px;
+    min-width: 0;
+  }
+  .sb-code-title {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+  .sb-code-block pre {
+    margin: 0;
+    font-family: 'SF Mono', 'Cascadia Code', Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--purple-100);
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 220px;
+    overflow-y: auto;
+  }
+
+  /* ---- Toggle Switch ---- */
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: var(--radius-lg);
+    background: var(--neutral-900);
+    margin-bottom: 14px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .toggle-copy { display: flex; flex-direction: column; gap: 2px; }
+  .toggle-title { font-size: 13.5px; font-weight: 600; color: var(--text-primary); }
+  .toggle-hint { font-size: 12px; color: var(--text-muted); }
+  .toggle-switch {
+    position: relative;
+    width: 42px;
+    height: 24px;
+    border-radius: var(--radius-full);
+    background: var(--neutral-700);
+    flex-shrink: 0;
+    transition: background-color 160ms ease;
+  }
+  .toggle-switch::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 160ms cubic-bezier(0.2, 1.2, 0.4, 1);
+  }
+  .toggle-input { display: none; }
+  .toggle-input:checked + .toggle-switch { background: var(--accent); }
+  .toggle-input:checked + .toggle-switch::after { transform: translateX(18px); }
+
+  /* ---- Modal ---- */
   .overlay {
     position: fixed;
     inset: 0;
-    background: rgba(5, 4, 9, 0.62);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
+    background: rgba(5, 4, 9, 0.65);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -273,59 +797,71 @@
 
   .modal {
     width: 100%;
-    max-width: 420px;
-    background: var(--elevated);
-    border: 1px solid var(--border-strong);
-    border-radius: 20px;
+    max-width: 440px;
+    background: var(--neutral-800);
+    border-radius: var(--radius-2xl);
     padding: 24px;
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
-    animation: pop 260ms cubic-bezier(0.2, 1.05, 0.35, 1);
+    box-shadow: var(--shadow-xl);
+    animation: pop 240ms cubic-bezier(0.2, 1.05, 0.35, 1);
   }
-  @keyframes pop { from { opacity: 0; transform: translateY(14px) scale(0.965); } to { opacity: 1; transform: none; } }
+  @keyframes pop {
+    from { opacity: 0; transform: translateY(14px) scale(0.965); }
+    to { opacity: 1; transform: none; }
+  }
 
   .modal h3 { margin: 0 0 4px; font-size: 18px; font-weight: 700; }
-  .modal .sub { margin: 0 0 18px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .modal .sub { margin: 0 0 18px; font-size: 13px; color: var(--text-muted); line-height: 1.5; }
 
-  .modal label { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 6px; }
-  .modal input, .modal textarea {
+  .modal label.field-lbl {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+  .modal input[type="text"], .modal textarea {
     width: 100%;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 10px;
+    background: var(--neutral-900);
+    border: none;
+    border-radius: var(--radius-md);
     padding: 10px 13px;
-    color: var(--text);
-    font: inherit;
+    color: var(--text-primary);
     font-size: 14px;
     outline: none;
     margin-bottom: 14px;
-    transition: border-color 150ms ease, box-shadow 150ms ease;
+    transition: box-shadow 150ms ease;
   }
   .modal textarea { resize: vertical; min-height: 76px; line-height: 1.5; }
-  .modal input:focus, .modal textarea:focus {
-    border-color: rgba(var(--purple-400-rgb), 0.6);
-    box-shadow: 0 0 0 3px rgba(var(--purple-500-rgb), 0.25);
+  .modal input[type="text"]:focus, .modal textarea:focus {
+    box-shadow: var(--focus-ring);
   }
-  .modal .field-hint { margin: -8px 0 14px; font-size: 12px; color: var(--muted); }
+  .modal .field-hint { margin: -8px 0 14px; font-size: 12px; color: var(--text-muted); }
 
   .token-box {
     display: flex;
     align-items: center;
     gap: 8px;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 10px;
+    background: var(--neutral-900);
+    border-radius: var(--radius-md);
     padding: 12px 13px;
     margin-bottom: 14px;
   }
-  .token-box code { flex: 1; background: none; border: none; padding: 0; font-size: 13px; }
+  .token-box code {
+    flex: 1;
+    background: none;
+    padding: 0;
+    font-family: 'SF Mono', 'Cascadia Code', Consolas, monospace;
+    font-size: 13px;
+    color: var(--purple-100);
+    word-break: break-all;
+  }
 
   .warn {
     font-size: 12.5px;
     color: var(--danger);
-    background: rgba(var(--danger-rgb), 0.1);
-    border: 1px solid rgba(var(--danger-rgb), 0.28);
-    border-radius: 8px;
-    padding: 9px 11px;
+    background: rgba(var(--danger-rgb), 0.12);
+    border-radius: var(--radius-md);
+    padding: 10px 12px;
     margin-bottom: 14px;
     line-height: 1.45;
   }
@@ -336,64 +872,959 @@
     margin-bottom: 12px;
   }
 
-  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
 
+  /* ---- Build App Studio (Full-tab IDE layout) ---- */
+  .main:has(.main-inner.wide) {
+    overflow: hidden;
+  }
+  .main-inner.wide {
+    max-width: none;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 14px 18px 18px;
+    display: flex;
+    flex-direction: column;
+  }
+  #view-build-app.active {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  #view-build-app .page-head {
+    margin-bottom: 12px;
+    flex-shrink: 0;
+  }
+  #view-build-app .page-head h1 {
+    font-size: 20px;
+  }
+  #view-build-app .page-head p {
+    font-size: 12.5px;
+    margin-top: 2px;
+  }
+
+  .ba-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+    padding: 10px 14px;
+    border-radius: var(--radius-xl);
+    background: var(--neutral-900);
+    flex-shrink: 0;
+  }
+  .ba-title-input {
+    background: var(--neutral-800);
+    border: none;
+    border-radius: var(--radius-md);
+    padding: 8px 12px;
+    color: var(--text-primary);
+    font-size: 14px;
+    font-weight: 600;
+    width: 220px;
+    outline: none;
+  }
+  .ba-title-input:focus { box-shadow: var(--focus-ring); }
+
+  .ba-mode-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: var(--radius-lg);
+    background: var(--neutral-800);
+  }
+  .ba-mode-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 7px 13px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  .ba-mode-btn:hover { color: var(--text-primary); }
+  .ba-mode-btn.active {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .ba-pane { display: none; }
+  .ba-pane.active {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .ba-studio {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 270px 1fr 330px;
+    gap: 14px;
+    align-items: stretch;
+  }
+
+  .ba-col {
+    background: var(--neutral-900);
+    border-radius: var(--radius-xl);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .ba-col-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.55px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .ba-tab-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .ba-tab-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 9px;
+    border-radius: var(--radius-md);
+    background: var(--neutral-800);
+    cursor: pointer;
+    transition: background-color 120ms ease;
+  }
+  .ba-tab-row.active {
+    background: rgba(var(--purple-500-rgb), 0.22);
+    color: var(--purple-100);
+  }
+  .ba-tab-row span {
+    flex: 1;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ba-mini-del {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 14px;
+    padding: 2px 5px;
+    border-radius: 6px;
+  }
+  .ba-mini-del:hover { background: rgba(var(--danger-rgb), 0.2); color: var(--danger); }
+
+  .ba-palette {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .ba-pal-btn {
+    border: none;
+    background: var(--neutral-800);
+    color: var(--text-primary);
+    border-radius: var(--radius-md);
+    padding: 10px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    transition: background-color 140ms ease, transform 120ms ease;
+  }
+  .ba-pal-btn svg { width: 18px; height: 18px; color: var(--purple-300); }
+  .ba-pal-btn:hover { background: var(--neutral-700); transform: translateY(-1px); }
+
+  /* Center bench-sized canvas — matches Clody's floating picnic bench card */
+  .ba-stage-wrap {
+    background: var(--neutral-900);
+    border-radius: var(--radius-xl);
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .ba-app-frame {
+    width: 100%;
+    max-width: 400px;
+    min-height: 480px;
+    background: var(--neutral-900);
+    border-radius: 18px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+  }
+  .ba-app-frame-head {
+    min-height: 62px;
+    padding: 12px 16px;
+    background: rgba(8, 8, 10, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .ba-el-input {
+    width: 100%;
+    border: none;
+    border-radius: var(--radius-md);
+    padding: 10px 12px;
+    background: var(--neutral-800);
+    color: var(--text-primary);
+    font-size: 13.5px;
+    outline: none;
+  }
+  .ba-el-input:focus { background: var(--neutral-700); box-shadow: var(--focus-ring); }
+  .ba-el-progress {
+    width: 100%;
+    height: 10px;
+    border-radius: var(--radius-full);
+    background: var(--neutral-800);
+    overflow: hidden;
+  }
+  .ba-el-progress-fill {
+    height: 100%;
+    border-radius: var(--radius-full);
+    background: var(--accent);
+    transition: width 200ms ease;
+  }
+  .ba-el-divider {
+    width: 100%;
+    height: 1px;
+    background: rgba(255, 255, 255, 0.08);
+    margin: 4px 0;
+  }
+  .ba-app-frame-title {
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .ba-app-frame-tabs {
+    display: flex;
+    gap: 6px;
+    padding: 8px 12px 4px;
+    background: var(--neutral-900);
+    overflow-x: auto;
+  }
+  .ba-app-frame-tab {
+    border: none;
+    background: var(--neutral-800);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+  }
+  .ba-app-frame-tab.active { background: var(--accent); color: #fff; }
+
+  .ba-canvas {
+    flex: 1;
+    padding: 14px;
+    display: flex;
+    min-height: 360px;
+  }
+  .ba-canvas-empty {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 13px;
+    padding: 24px;
+  }
+  .ba-item-wrap {
+    position: relative;
+    border-radius: var(--radius-md);
+    cursor: grab;
+    transition: box-shadow 120ms ease, opacity 120ms ease;
+  }
+  .ba-item-wrap.selected {
+    box-shadow: 0 0 0 2px var(--purple-400);
+  }
+  .ba-item-wrap.drag-over {
+    box-shadow: 0 0 0 2px var(--online);
+  }
+
+  /* Rendered elements inside canvas & live preview */
+  .ba-el-text { color: var(--text-primary); line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+  .ba-el-text.size-sm { font-size: 12.5px; }
+  .ba-el-text.size-md { font-size: 14px; }
+  .ba-el-text.size-lg { font-size: 17px; }
+  .ba-el-text.size-xl { font-size: 22px; }
+  .ba-el-text.is-bold { font-weight: 700; }
+
+  .ba-el-btn {
+    width: 100%;
+    border: none;
+    border-radius: var(--radius-md);
+    min-height: 40px;
+    padding: 10px 18px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .ba-el-btn.variant-primary { background: var(--accent); color: #fff; }
+  .ba-el-btn.variant-secondary { background: var(--neutral-800); color: var(--text-primary); }
+  .ba-el-btn.variant-danger { background: rgba(var(--danger-rgb), 0.16); color: var(--danger); }
+
+  .ba-el-pill {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; width: fit-content;
+  }
+  .ba-el-pill.tone-purple { background: rgba(var(--purple-500-rgb), 0.22); color: var(--purple-200); }
+  .ba-el-pill.tone-green { background: rgba(34, 197, 94, 0.18); color: #86efac; }
+  .ba-el-pill.tone-amber { background: rgba(251, 191, 36, 0.18); color: #fde68a; }
+  .ba-el-pill.tone-red { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+  .ba-el-pill.tone-neutral { background: var(--neutral-800); color: var(--text-secondary); }
+
+  .ba-el-stat {
+    background: var(--neutral-800); border-radius: var(--radius-lg); padding: 12px 14px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .ba-el-stat-label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+  .ba-el-stat-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .ba-el-stat-val { font-size: 24px; font-weight: 800; letter-spacing: -0.5px; color: var(--text-primary); }
+  .ba-el-stat-delta { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(var(--purple-500-rgb), 0.2); color: var(--purple-200); }
+
+  .ba-el-card {
+    background: var(--neutral-800); border-radius: var(--radius-lg); padding: 14px 16px;
+    display: flex; flex-direction: column; gap: 6px; text-align: left; border: none; color: var(--text-primary); width: 100%;
+  }
+  .ba-el-card.is-clickable { cursor: pointer; }
+  .ba-el-card.is-clickable:hover { background: var(--neutral-700); }
+  .ba-el-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .ba-el-card-title { font-size: 14.5px; font-weight: 700; }
+  .ba-el-card-badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(var(--purple-500-rgb), 0.22); color: var(--purple-200); }
+  .ba-el-card-body { font-size: 13px; line-height: 1.45; color: var(--text-secondary); white-space: pre-wrap; }
+
+  .ba-el-image-wrap { display: flex; flex-direction: column; gap: 6px; overflow: hidden; border-radius: var(--radius-lg); }
+  .ba-el-image { width: 100%; display: block; border-radius: var(--radius-lg); background: var(--neutral-800); }
+  .ba-el-image-placeholder { width: 100%; border-radius: var(--radius-lg); background: var(--neutral-800); color: var(--text-muted); display: flex; align-items: center; justify-content: center; font-size: 12.5px; }
+  .ba-el-image-caption { font-size: 12px; color: var(--text-muted); }
+
+  .ba-el-toggle-row {
+    width: 100%; border: none; background: var(--neutral-800); border-radius: var(--radius-lg);
+    padding: 11px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    cursor: pointer; color: var(--text-primary);
+  }
+  .ba-el-toggle-label { font-size: 13.5px; font-weight: 600; text-align: left; }
+  .ba-el-switch { width: 42px; height: 24px; border-radius: 999px; background: var(--neutral-600); position: relative; flex-shrink: 0; transition: background-color 180ms ease; }
+  .ba-el-switch.is-on { background: var(--accent); }
+  .ba-el-switch-thumb { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform 180ms ease; }
+  .ba-el-switch.is-on .ba-el-switch-thumb { transform: translateX(18px); }
+
+  .ba-el-slider-wrap { width: 100%; background: var(--neutral-800); border-radius: var(--radius-lg); padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .ba-el-slider-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .ba-el-slider-label { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+  .ba-el-slider-val { font-size: 13px; font-weight: 700; color: var(--purple-200); }
+  .ba-el-slider { width: 100%; accent-color: var(--accent); cursor: pointer; }
+
+  .ba-el-select-wrap { width: 100%; display: flex; flex-direction: column; gap: 6px; }
+  .ba-el-select-label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+  .ba-el-select { width: 100%; border: none; border-radius: var(--radius-md); padding: 10px 12px; background: var(--neutral-800); color: var(--text-primary); font-size: 13.5px; outline: none; cursor: pointer; }
+
+  .ba-el-spacer { width: 100%; border-radius: var(--radius-sm); }
+
+  .ba-el-emoji { display: flex; align-items: center; justify-content: center; }
+  .ba-el-emoji img { object-fit: contain; display: block; }
+
+  .ba-el-hint {
+    padding: 10px 12px;
+    border-radius: var(--radius-lg);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .ba-el-hint.tone-info { background: rgba(var(--purple-500-rgb), 0.16); color: var(--purple-100); }
+  .ba-el-hint.tone-success { background: rgba(var(--online-rgb), 0.16); color: #bbf7d0; }
+  .ba-el-hint.tone-warn { background: rgba(251, 191, 36, 0.16); color: #fde68a; }
+  .ba-el-hint.tone-danger { background: rgba(var(--danger-rgb), 0.16); color: #fecaca; }
+  .ba-el-hint strong { font-size: 13px; }
+  .ba-el-hint span { font-size: 12px; opacity: 0.9; }
+
+  .ba-prop-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .ba-prop-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .ba-prop-row label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  .ba-prop-row input, .ba-prop-row select, .ba-prop-row textarea {
+    width: 100%;
+    background: var(--neutral-800);
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 7px 9px;
+    color: var(--text-primary);
+    font-size: 12.5px;
+    outline: none;
+  }
+  .ba-prop-row textarea { resize: vertical; min-height: 54px; }
+  .ba-prop-row input:focus, .ba-prop-row select:focus, .ba-prop-row textarea:focus {
+    box-shadow: var(--focus-ring);
+  }
+  .ba-id-pill {
+    font-family: 'SF Mono', 'Cascadia Code', Consolas, monospace;
+    font-size: 11.5px;
+    padding: 5px 8px;
+    border-radius: var(--radius-sm);
+    background: var(--neutral-800);
+    color: var(--purple-300);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* Blockly container */
+  .ba-blockly-card {
+    background: var(--neutral-900);
+    border-radius: var(--radius-xl);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+    min-height: 0;
+  }
+  #blocklyDiv {
+    width: 100%;
+    flex: 1;
+    min-height: 460px;
+    height: 100%;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background: #121218;
+  }
+
+  /* Preview & JSON */
+  .ba-preview-grid {
+    display: grid;
+    grid-template-columns: 420px 1fr;
+    gap: 16px;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .ba-preview-grid > * {
+    min-height: 0;
+    overflow-y: auto;
+  }
+    align-items: start;
+  }
+  .ba-json-pre {
+    margin: 0;
+    background: var(--neutral-950);
+    border-radius: var(--radius-lg);
+    padding: 14px;
+    font-family: 'SF Mono', 'Cascadia Code', Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--purple-100);
+    max-height: 520px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .ba-live-toast {
+    margin: 0 12px 12px;
+    padding: 8px 12px;
+    border-radius: var(--radius-md);
+    background: var(--neutral-700);
+    color: var(--text-primary);
+    font-size: 12.5px;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  @media (max-width: 1080px) {
+    .ba-studio { grid-template-columns: 1fr; }
+    .ba-preview-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ---- Toast ---- */
   .toast {
     position: fixed;
     left: 50%;
-    bottom: 26px;
+    bottom: 24px;
     transform: translateX(-50%) translateY(20px);
-    background: var(--raised);
-    border: 1px solid var(--border-strong);
-    color: var(--text);
+    background: var(--neutral-700);
+    color: var(--text-primary);
     font-size: 13.5px;
     font-weight: 600;
     padding: 10px 18px;
-    border-radius: 999px;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+    border-radius: var(--radius-full);
+    box-shadow: var(--shadow-md);
     opacity: 0;
     pointer-events: none;
     transition: opacity 200ms ease, transform 200ms cubic-bezier(0.2, 1.2, 0.4, 1);
     z-index: 200;
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ---- Responsive ---- */
+  @media (max-width: 820px) {
+    .layout {
+      flex-direction: column;
+      height: auto;
+      min-height: 100vh;
+      overflow: visible;
+    }
+    .sidebar {
+      width: 100%;
+      padding: 14px 16px;
+      gap: 12px;
+    }
+    .nav-group {
+      flex-direction: row;
+    }
+    .nav-label, .sidebar-bots {
+      display: none;
+    }
+    .sidebar-footer {
+      padding-top: 0;
+    }
+    .main {
+      overflow: visible;
+    }
+    .main-inner {
+      padding: 22px 16px 60px;
+    }
+    .sb-grid, .sb-code-cols {
+      grid-template-columns: 1fr;
+    }
+  }
 </style>
 </head>
 <body>
-  <div class="shell">
-    <div class="top">
-      <div class="mark">
-        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M4 12c0-4.418 3.582-8 8-8s8 3.582 8 8-3.582 8-8 8c-1.05 0-2.052-.202-2.97-.57L4 20l1.204-4.51A7.96 7.96 0 0 1 4 12Z" fill="currentColor" />
-        </svg>
+  <div class="layout">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M4 12c0-4.418 3.582-8 8-8s8 3.582 8 8-3.582 8-8 8c-1.05 0-2.052-.202-2.97-.57L4 20l1.204-4.51A7.96 7.96 0 0 1 4 12Z" fill="currentColor" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">Clody Bots</span>
+          <span class="brand-sub">Developer Panel</span>
+        </div>
       </div>
-      <h1>Боты</h1>
-      <a class="back" href="/app/">← В Clody</a>
-    </div>
-    <p class="lead">
-      Бот — это отдельный аккаунт, которым управляет ваша программа. Создайте бота, получите
-      токен и подключайте его через заголовок авторизации.
-    </p>
 
-    <div class="toolbar">
-      <h2>Ваши боты</h2>
-      <button class="btn btn-primary" id="createBtn">
-        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-        </svg>
-        Создать бота
-      </button>
-    </div>
+      <div>
+        <div class="nav-label">Menu</div>
+        <nav class="nav-group">
+          <button type="button" class="nav-item active" data-view="bots">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="7" width="16" height="12" rx="3" />
+              <path d="M12 7V4M9 12h.01M15 12h.01" />
+            </svg>
+            <span>My Bots</span>
+            <span class="nav-count" id="botsCount">0</span>
+          </button>
+          <button type="button" class="nav-item" data-view="oauth">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+            <span>OAuth Sandbox</span>
+          </button>
+          <button type="button" class="nav-item" data-view="build-app">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1.5" />
+              <rect x="14" y="3" width="7" height="7" rx="1.5" />
+              <rect x="3" y="14" width="7" height="7" rx="1.5" />
+              <rect x="14" y="14" width="7" height="7" rx="1.5" />
+            </svg>
+            <span>Build App</span>
+          </button>
+        </nav>
+      </div>
 
-    <div id="content">
-      <div class="spinner"></div>
-    </div>
+      <div class="sidebar-footer">
+        <a class="back-link" href="/app/">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+          <span>Back to Clody</span>
+        </a>
+      </div>
+    </aside>
 
-    <div class="hint">
-      <h3>Как подключить бота</h3>
-      <p>Передавайте токен в каждом запросе от имени бота:</p>
-      <div class="code">Authorization: Bearer &lt;token&gt;</div>
-    </div>
+    <!-- Main Area -->
+    <main class="main">
+      <div class="main-inner">
+        <!-- View 1: Bots List -->
+        <section class="view active" id="view-bots">
+          <div class="page-head">
+            <div>
+              <h1>My Bots</h1>
+              <p>A bot is a dedicated account controlled by your code. Create a bot, enable OAuth API, and connect using your authorization header.</p>
+            </div>
+            <button class="btn btn-primary" id="createBtn" type="button">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              </svg>
+              Create Bot
+            </button>
+          </div>
+
+          <div id="content">
+            <div class="spinner"></div>
+          </div>
+
+          <div class="hint">
+            <h3>How to authenticate</h3>
+            <p>Pass your bot's user ID and token in the Authorization header on every request:</p>
+            <div class="code">Authorization: &lt;bot_user_id&gt; &lt;token&gt;</div>
+          </div>
+        </section>
+
+        <!-- View 2: OAuth Sandbox -->
+        <section class="view" id="view-oauth">
+          <div class="page-head">
+            <div>
+              <h1>OAuth Sandbox</h1>
+              <p>Pick a bot, paste its token, and test the entire OAuth flow while inspecting every HTTP request and server response.</p>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="sb-grid">
+              <div class="sb-field">
+                <label for="sbBotSelect">Bot (user ID is filled automatically)</label>
+                <select id="sbBotSelect" class="sb-select"></select>
+              </div>
+              <div class="sb-field">
+                <label for="sbBotToken">Bot Token</label>
+                <input id="sbBotToken" class="sb-input" type="text" autocomplete="off" placeholder="Paste your bot token…" />
+              </div>
+            </div>
+
+            <div class="sb-field" style="margin-bottom: 14px;">
+              <label>Requested Data (datas)</label>
+              <div class="sb-scopes">
+                <label class="sb-scope">
+                  <input type="checkbox" value="user_profile" checked />
+                  <span class="sb-scope-info">
+                    <span class="sb-scope-title">Who you are</span>
+                    <span class="sb-scope-key">user_profile</span>
+                  </span>
+                </label>
+                <label class="sb-scope">
+                  <input type="checkbox" value="email" />
+                  <span class="sb-scope-info">
+                    <span class="sb-scope-title">Email <span class="sb-scope-warn">(!)</span></span>
+                    <span class="sb-scope-key">email</span>
+                  </span>
+                </label>
+                <label class="sb-scope">
+                  <input type="checkbox" value="picnics" />
+                  <span class="sb-scope-info">
+                    <span class="sb-scope-title">Picnics</span>
+                    <span class="sb-scope-key">picnics</span>
+                  </span>
+                </label>
+                <label class="sb-scope">
+                  <input type="checkbox" value="age_group" />
+                  <span class="sb-scope-info">
+                    <span class="sb-scope-title">Age group <span class="sb-scope-warn">(!)</span></span>
+                    <span class="sb-scope-key">age_group</span>
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <div class="sb-grid">
+              <div class="sb-field">
+                <label for="sbRedirect">Redirect URL (optional)</label>
+                <input id="sbRedirect" class="sb-input" type="text" placeholder="https://example.com/callback" />
+              </div>
+              <div class="sb-field">
+                <label for="sbSessionToken">OAuth Session Token</label>
+                <input id="sbSessionToken" class="sb-input" type="text" placeholder="Auto-filled after creating a session…" />
+              </div>
+            </div>
+
+            <div class="sb-actions">
+              <button class="btn btn-primary" id="sbCreateBtn" type="button">Create Session</button>
+              <button class="btn" id="sbCheckBtn" type="button">Check Status</button>
+              <button class="btn btn-danger" id="sbDeleteBtn" type="button">Delete Session</button>
+            </div>
+
+            <div class="sb-session-box" id="sbSessionBox" style="display: none;">
+              <div class="sb-session-row">
+                <span class="sb-session-label">OAuth URL</span>
+                <span class="sb-session-url" id="sbSessionUrl"></span>
+                <a class="btn btn-sm btn-primary" id="sbOpenLink" href="#" target="_blank" rel="noopener">Open OAuth Form</a>
+                <button class="btn btn-sm" id="sbCopyLinkBtn" type="button">Copy</button>
+              </div>
+              <div class="sb-data-row">
+                <span class="sb-session-label">Fetch data:</span>
+                <button class="btn btn-sm sb-get-data" data-scope="user_profile" type="button">user_profile</button>
+                <button class="btn btn-sm sb-get-data" data-scope="email" type="button">email</button>
+                <button class="btn btn-sm sb-get-data" data-scope="picnics" type="button">picnics</button>
+                <button class="btn btn-sm sb-get-data" data-scope="age_group" type="button">age_group</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="sb-log-head">
+            <h2>Outgoing Requests</h2>
+            <button class="btn btn-sm" id="sbClearLogBtn" type="button">Clear</button>
+          </div>
+          <div class="sb-log" id="sbLog">
+            <div class="sb-log-empty">Run any action above to inspect the exact URL, headers, JSON body, and server response.</div>
+          </div>
+        </section>
+
+        <!-- View 3: Build App -->
+        <section class="view" id="view-build-app">
+          <div class="page-head">
+            <div>
+              <h1>Build App</h1>
+              <p>Design your bot's interactive bench app visually with flexible CSS layout and build client-side logic using Google Blockly. Export the JSON and return it from your bot's slash command.</p>
+            </div>
+          </div>
+
+          <div class="ba-topbar">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <input id="baAppTitle" class="ba-title-input" type="text" value="My Bot App" placeholder="App title…" />
+              <div class="ba-mode-tabs">
+                <button type="button" class="ba-mode-btn active" data-ba-pane="designer">UI Designer</button>
+                <button type="button" class="ba-mode-btn" data-ba-pane="logic">Logic (Blockly)</button>
+                <button type="button" class="ba-mode-btn" data-ba-pane="preview">Live Preview &amp; JSON</button>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm" id="baImportBtn">Import JSON</button>
+              <button type="button" class="btn btn-sm btn-primary" id="baCopyJsonBtn">Copy JSON</button>
+            </div>
+          </div>
+
+          <!-- Pane 1: Visual UI Designer -->
+          <div class="ba-pane active" id="ba-pane-designer">
+            <div class="ba-studio">
+              <!-- Left: Tabs + Palette + Tab Layout -->
+              <div class="ba-col">
+                <div class="ba-col-title">
+                  <span>Tabs</span>
+                  <button type="button" class="btn btn-sm" id="baAddTabBtn">+ Tab</button>
+                </div>
+                <div class="ba-tab-list" id="baTabList"></div>
+
+                <div class="ba-col-title" style="margin-top:4px;"><span>Add Element</span></div>
+                <div class="ba-palette">
+                  <button type="button" class="ba-pal-btn" data-add-el="text">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+                    <span>Text</span>
+                  </button>
+                  <button type="button" class="ba-pal-btn" data-add-el="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M8 12h8"/></svg>
+                    <span>Button</span>
+                  </button>
+                  <button type="button" class="ba-pal-btn" data-add-el="input">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 10v4"/></svg>
+                    <span>Input</span>
+                  </button>
+                  <button type="button" class="ba-pal-btn" data-add-el="emoji">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+                    <span>Emoji</span>
+                  </button>
+                  <button type="button" class="ba-pal-btn" data-add-el="hint">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                    <span>Hint</span>
+                  </button>
+                  <button type="button" class="ba-pal-btn" data-add-el="progress">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="18" height="6" rx="3"/><path d="M3 12h11"/></svg>
+                    <span>Progress</span>
+                  </button>
+                  <button type="button" class="ba-pal-btn" data-add-el="card">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="14" x2="13" y2="14"/></svg>
+                    <span>Card</span>
+                  </button>
+                  <button type="button" class="ba-pal-btn" data-add-el="stat">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/></svg>
+                    <span>Stat</span>
+                  </button>
+                  <button type="button" class="ba-pal-btn" data-add-el="badge">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="8" rx="4"/></svg>
+                    <span>Badge</span>
+                  </button>
+                  <button type="button" class="ba-pal-btn" data-add-el="image">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg>
+                    <span>Image</span>
+                  </button>
+                  <button type="button" class="ba-pal-btn" data-add-el="toggle">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="16" cy="12" r="3"/></svg>
+                    <span>Toggle</span>
+                  </button>
+                  <button type="button" class="ba-pal-btn" data-add-el="slider">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="12" x2="20" y2="12"/><circle cx="13" cy="12" r="3"/></svg>
+                    <span>Slider</span>
+                  </button>
+                  <button type="button" class="ba-pal-btn" data-add-el="select">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="m14 11 2 2 2-2"/></svg>
+                    <span>Select</span>
+                  </button>
+                  <button type="button" class="ba-pal-btn" data-add-el="divider">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="12" x2="20" y2="12"/></svg>
+                    <span>Divider</span>
+                  </button>
+                  <button type="button" class="ba-pal-btn" data-add-el="spacer">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m9 8 3-3 3 3"/><path d="m9 16 3 3 3-3"/></svg>
+                    <span>Spacer</span>
+                  </button>
+                </div>
+
+                <div class="ba-col-title" style="margin-top:4px;"><span>Tab Flex Layout</span></div>
+                <div class="ba-prop-grid">
+                  <div class="ba-prop-row">
+                    <label>Direction</label>
+                    <select id="baTabDir">
+                      <option value="column">Column</option>
+                      <option value="row">Row</option>
+                    </select>
+                  </div>
+                  <div class="ba-prop-row">
+                    <label>Wrap</label>
+                    <select id="baTabWrap">
+                      <option value="nowrap">No Wrap</option>
+                      <option value="wrap">Wrap</option>
+                    </select>
+                  </div>
+                  <div class="ba-prop-row">
+                    <label>Align Items</label>
+                    <select id="baTabAlign">
+                      <option value="stretch">Stretch</option>
+                      <option value="flex-start">Start</option>
+                      <option value="center">Center</option>
+                      <option value="flex-end">End</option>
+                    </select>
+                  </div>
+                  <div class="ba-prop-row">
+                    <label>Justify</label>
+                    <select id="baTabJustify">
+                      <option value="flex-start">Start</option>
+                      <option value="center">Center</option>
+                      <option value="flex-end">End</option>
+                      <option value="space-between">Space Between</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="ba-prop-row">
+                  <label>Gap (px)</label>
+                  <input id="baTabGap" type="number" min="0" max="48" value="10" />
+                </div>
+              </div>
+
+              <!-- Center: Drag-and-Drop Flex Canvas -->
+              <div class="ba-stage-wrap">
+                <div style="font-size:12px;color:var(--text-muted);">Drag elements to reorder · Click to edit CSS flex properties</div>
+                <div class="ba-app-frame">
+                  <div class="ba-app-frame-head">
+                    <span class="ba-app-frame-title" id="baCanvasAppTitle">My Bot App</span>
+                  </div>
+                  <div class="ba-app-frame-tabs" id="baCanvasTabs"></div>
+                  <div class="ba-canvas" id="baCanvas"></div>
+                </div>
+              </div>
+
+              <!-- Right: Element & CSS Layout Inspector -->
+              <div class="ba-col" id="baInspector">
+                <div class="ba-col-title"><span>Element Properties</span></div>
+                <div style="font-size:13px;color:var(--text-muted);">Select an element on the canvas to configure its content and CSS layout.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pane 2: Google Blockly Logic -->
+          <div class="ba-pane" id="ba-pane-logic">
+            <div class="ba-blockly-card">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                <span style="font-size:13px;color:var(--text-muted);">Assemble client-side app logic with Scratch-style Blockly blocks. Use Element IDs from the UI Designer (e.g. <code>el_1</code>).</span>
+                <button type="button" class="btn btn-sm" id="baLoadSampleBlocksBtn">Load Example Logic</button>
+              </div>
+              <div id="blocklyDiv"></div>
+            </div>
+          </div>
+
+          <!-- Pane 3: Live Preview & JSON -->
+          <div class="ba-pane" id="ba-pane-preview">
+            <div class="ba-preview-grid">
+              <div class="ba-col" style="align-items:center;">
+                <div class="ba-col-title" style="width:100%;">
+                  <span>Interactive Preview</span>
+                  <button type="button" class="btn btn-sm" id="baResetPreviewBtn">Restart</button>
+                </div>
+                <div class="ba-app-frame" id="baLiveFrame">
+                  <div class="ba-app-frame-head">
+                    <span class="ba-app-frame-title" id="baLiveTitle">My Bot App</span>
+                    <span class="bot-badge">APP</span>
+                  </div>
+                  <div class="ba-app-frame-tabs" id="baLiveTabs"></div>
+                  <div class="ba-canvas" id="baLiveCanvas"></div>
+                  <div class="ba-live-toast" id="baLiveToast" style="display:none;"></div>
+                </div>
+                <div style="width:100%;display:flex;flex-direction:column;gap:8px;margin-top:6px;">
+                  <div class="ba-prop-row">
+                    <label>Simulate Bot Response (JSON for <code>answered_interaction_app</code>)</label>
+                    <textarea id="baSimBotJson" rows="2">{"status": "ok", "score": 42}</textarea>
+                  </div>
+                  <button type="button" class="btn btn-sm" id="baSimBotBtn">Trigger "When bot responds"</button>
+                </div>
+              </div>
+
+              <div class="ba-col">
+                <div class="ba-col-title">
+                  <span>Exported JSON Interface</span>
+                  <button type="button" class="btn btn-sm btn-primary" id="baCopyJsonBtn2">Copy JSON</button>
+                </div>
+                <pre class="ba-json-pre" id="baJsonOut"></pre>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
   </div>
 
   <div id="modalRoot"></div>
@@ -403,20 +1834,46 @@
 (() => {
   'use strict';
 
-  // Same contract as blueprints/bots.py. If a route's method differs there,
-  // the matching action below just surfaces the server's error.
   const API = {
     list:       () => req('GET',  '/api/bots/get'),
     detail:     (id) => req('POST', '/api/bot/get', { id }),
     create:     (name) => req('POST', '/api/bot/create', { name }),
-    edit:       (id, display_name, description) =>
-                  req('POST', '/api/bot/edit', { id, display_name, description }),
+    edit:       (id, display_name, description, oauth) =>
+                  req('POST', '/api/bot/edit', { id, display_name, description, oauth }),
+    regenerate: (id) => req('POST', '/api/bot/regenerate', { id }),
+    del:        (id) => req('POST', '/api/bot/delete', { id }),
     getUser:    (id) => req('POST', '/api/users/get', { id }),
   };
 
   const content = document.getElementById('content');
   const modalRoot = document.getElementById('modalRoot');
   const toastEl = document.getElementById('toast');
+  const botsCount = document.getElementById('botsCount');
+  const sidebarBotList = document.getElementById('sidebarBotList');
+
+  const sbBotSelect = document.getElementById('sbBotSelect');
+  const sbBotToken = document.getElementById('sbBotToken');
+  const sbRedirect = document.getElementById('sbRedirect');
+  const sbSessionToken = document.getElementById('sbSessionToken');
+  const sbSessionBox = document.getElementById('sbSessionBox');
+  const sbSessionUrl = document.getElementById('sbSessionUrl');
+  const sbOpenLink = document.getElementById('sbOpenLink');
+  const sbCopyLinkBtn = document.getElementById('sbCopyLinkBtn');
+  const sbLog = document.getElementById('sbLog');
+
+  let currentBots = [];
+  const tokenMemory = new Map(); // bot.user -> raw token if created/regenerated in this tab
+
+  // ---- View switching ----
+  const mainInner = document.querySelector('.main-inner');
+  const navItems = document.querySelectorAll('.nav-item[data-view]');
+  function switchView(name) {
+    navItems.forEach((btn) => btn.classList.toggle('active', btn.dataset.view === name));
+    document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${name}`));
+    if (mainInner) mainInner.classList.toggle('wide', name === 'build-app');
+    if (name === 'build-app' && typeof window.__baOnShow === 'function') window.__baOnShow();
+  }
+  navItems.forEach((btn) => btn.addEventListener('click', () => switchView(btn.dataset.view)));
 
   async function req(method, url, body) {
     const opts = { method, headers: {}, credentials: 'same-origin' };
@@ -428,7 +1885,7 @@
     let data = null;
     try { data = await res.json(); } catch { /* empty body */ }
     if (!res.ok) {
-      const msg = typeof data === 'string' ? data : 'Ошибка сервера';
+      const msg = typeof data === 'string' ? data : 'Server error';
       const err = new Error(msg);
       err.status = res.status;
       throw err;
@@ -436,7 +1893,7 @@
     return data;
   }
 
-  // ---- helpers ----
+  // ---- Helpers ----
 
   function colorFor(str) {
     let h = 0;
@@ -456,8 +1913,8 @@
   }
 
   async function copy(text) {
-    try { await navigator.clipboard.writeText(text); toast('Скопировано'); }
-    catch { toast('Не удалось скопировать'); }
+    try { await navigator.clipboard.writeText(text); toast('Copied to clipboard'); }
+    catch { toast('Failed to copy'); }
   }
 
   function el(tag, props = {}, ...children) {
@@ -475,9 +1932,7 @@
     return node;
   }
 
-  // ---- data loading ----
-  // /api/bots/get may return bare ids (current backend) or full objects. Handle
-  // both; enrich ids through /api/users/get, which already exposes name/avatar.
+  // ---- Data loading ----
 
   async function loadBots() {
     const raw = await API.list();
@@ -485,9 +1940,16 @@
     return Promise.all(rows.map(async (row) => {
       const isObj = row && typeof row === 'object';
       const bot = isObj
-        ? { id: row.id, user: row.user, display_name: row.display_name,
-            username: row.username, avatar: row.avatar, description: row.description }
-        : { id: row };
+        ? {
+            id: row.id,
+            user: row.user,
+            display_name: row.display_name,
+            username: row.username,
+            avatar: row.avatar,
+            description: row.description,
+            is_oauth: Boolean(row.is_oauth),
+          }
+        : { id: row, is_oauth: false };
       if (bot.user == null || bot.display_name == null) {
         try {
           const d = await API.detail(bot.id);
@@ -495,11 +1957,12 @@
           if (d.display_name) bot.display_name = d.display_name;
           if (d.username) bot.username = d.username;
           if (d.description != null) bot.description = d.description;
-        } catch { /* detail may be unavailable; fall back below */ }
+          if (d.is_oauth != null) bot.is_oauth = Boolean(d.is_oauth);
+        } catch { /* ignore */ }
       }
       if (bot.user != null && (bot.display_name == null || bot.avatar == null)) {
         try {
-          const u = await API.getUser(bot.id != null ? { id: bot.user } : bot.user);
+          const u = await API.getUser(bot.user);
           bot.display_name = bot.display_name || u.display_name || u.username;
           bot.username = bot.username || u.username;
           bot.avatar = bot.avatar || u.avatar;
@@ -510,10 +1973,49 @@
     }));
   }
 
-  // ---- render ----
+  function syncSandboxBots(bots) {
+    const prevVal = sbBotSelect.value;
+    sbBotSelect.innerHTML = '';
+    if (!bots.length) {
+      sbBotSelect.appendChild(el('option', { value: '' }, 'Create a bot first'));
+      return;
+    }
+    bots.forEach((b) => {
+      const label = `${b.display_name || 'Bot #' + b.id} (ID: ${b.user})${b.is_oauth ? ' · OAuth ON' : ' · OAuth OFF'}`;
+      sbBotSelect.appendChild(el('option', { value: String(b.user) }, label));
+    });
+    if (prevVal && bots.some((b) => String(b.user) === prevVal)) {
+      sbBotSelect.value = prevVal;
+    }
+    const remembered = tokenMemory.get(Number(sbBotSelect.value));
+    if (remembered && !sbBotToken.value.trim()) {
+      sbBotToken.value = remembered;
+    }
+  }
+
+  function renderSidebarBots(bots) {
+    botsCount.textContent = String(bots.length);
+  }
+
+  sbBotSelect.addEventListener('change', () => {
+    const remembered = tokenMemory.get(Number(sbBotSelect.value));
+    if (remembered) sbBotToken.value = remembered;
+  });
+
+  // ---- Render ----
+
+  function openInSandbox(bot) {
+    if (bot.user != null) {
+      sbBotSelect.value = String(bot.user);
+      const remembered = tokenMemory.get(Number(bot.user));
+      if (remembered) sbBotToken.value = remembered;
+    }
+    switchView('oauth');
+    if (!sbBotToken.value.trim()) sbBotToken.focus();
+  }
 
   function botCard(bot) {
-    const name = bot.display_name || `Бот #${bot.id}`;
+    const name = bot.display_name || `Bot #${bot.id}`;
     const avatar = bot.avatar
       ? el('div', { class: 'bot-avatar' }, el('img', { src: `/cdn/avatar/${bot.avatar}`, alt: '' }))
       : (() => { const a = el('div', { class: 'bot-avatar' }, initial(name)); a.style.background = colorFor(name); return a; })();
@@ -523,24 +2025,33 @@
     return el('div', { class: 'bot' },
       avatar,
       el('div', { class: 'bot-body' },
-        el('div', { class: 'bot-name' }, name, el('span', { class: 'bot-badge' }, 'BOT')),
-        el('div', { class: 'bot-handle' }, bot.username ? '@' + bot.username : `id ${bot.id}`),
-        el('p', { class: 'bot-desc' + (desc ? '' : ' empty') }, desc || 'Без описания'),
+        el('div', { class: 'bot-name' },
+          name,
+          el('span', { class: 'bot-badge' }, 'BOT'),
+          bot.is_oauth ? el('span', { class: 'bot-badge oauth' }, 'OAUTH') : null,
+        ),
+        el('div', { class: 'bot-handle' }, `${bot.username ? '@' + bot.username : 'id ' + bot.id} · user_id ${bot.user ?? '—'}`),
+        el('p', { class: 'bot-desc' + (desc ? '' : ' empty') }, desc || 'No description'),
         el('div', { class: 'bot-actions' },
-          el('button', { class: 'btn btn-sm', onClick: () => showToken(bot) }, 'Токен'),
-          el('button', { class: 'btn btn-sm', onClick: () => editBot(bot) }, 'Изменить'),
+          el('button', { class: 'btn btn-sm', type: 'button', onClick: () => editBot(bot) }, 'Edit'),
+          el('button', { class: 'btn btn-sm', type: 'button', onClick: () => openInSandbox(bot) }, 'Test OAuth'),
+          el('button', { class: 'btn btn-sm', type: 'button', onClick: () => regenerateBotToken(bot) }, 'Regenerate Token'),
+          el('button', { class: 'btn btn-sm btn-danger', type: 'button', onClick: () => confirmDeleteBot(bot) }, 'Delete'),
         ),
       ),
     );
   }
 
   function render(bots) {
+    currentBots = bots;
+    syncSandboxBots(bots);
+    renderSidebarBots(bots);
     content.innerHTML = '';
     if (!bots.length) {
       content.appendChild(el('div', { class: 'state' },
         el('div', { html: '<svg viewBox="0 0 24 24" fill="none"><rect x="4" y="7" width="16" height="12" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="M12 7V4M9 12h.01M15 12h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>' }),
-        el('p', {}, 'Ботов пока нет'),
-        el('small', {}, 'Создайте первого — он появится здесь.'),
+        el('p', {}, 'No bots yet'),
+        el('small', {}, 'Create your first bot and it will appear here.'),
       ));
       return;
     }
@@ -557,17 +2068,17 @@
       if (err.status === 400 || err.status === 401) {
         content.innerHTML = '';
         content.appendChild(el('div', { class: 'state' },
-          el('p', {}, 'Войдите, чтобы управлять ботами'),
-          el('small', {}, el('a', { href: '/app/login' }, 'Перейти ко входу')),
+          el('p', {}, 'Sign in to manage your bots'),
+          el('small', {}, el('a', { href: '/app/login' }, 'Go to sign in')),
         ));
       } else {
         content.innerHTML = '';
-        content.appendChild(el('div', { class: 'state' }, el('p', {}, err.message || 'Не удалось загрузить')));
+        content.appendChild(el('div', { class: 'state' }, el('p', {}, err.message || 'Failed to load bots')));
       }
     }
   }
 
-  // ---- modals ----
+  // ---- Modals ----
 
   function closeModal() { modalRoot.innerHTML = ''; }
 
@@ -584,25 +2095,29 @@
     const input = el('input', { type: 'text', placeholder: 'my_cool_bot', maxlength: '32' });
     const errBox = el('div', { class: 'modal-error' });
     errBox.style.display = 'none';
-    const submit = el('button', { class: 'btn btn-primary' }, 'Создать');
+    const submit = el('button', { class: 'btn btn-primary', type: 'button' }, 'Create');
 
     async function go() {
       const name = input.value.trim();
       errBox.style.display = 'none';
       if (!name) { input.focus(); return; }
       submit.disabled = true;
-      submit.textContent = 'Создаём…';
+      submit.textContent = 'Creating…';
       try {
         const res = await API.create(name);
+        if (res && res.user && res.token) {
+          tokenMemory.set(res.user, res.token);
+          sbBotToken.value = res.token;
+        }
         closeModal();
         await refresh();
-        // Token is shown once, on creation.
+        if (res && res.user) sbBotSelect.value = String(res.user);
         tokenModal(res && res.token, name, true);
       } catch (err) {
-        errBox.textContent = err.message || 'Не удалось создать';
+        errBox.textContent = err.message || 'Failed to create bot';
         errBox.style.display = 'block';
         submit.disabled = false;
-        submit.textContent = 'Создать';
+        submit.textContent = 'Create';
       }
     }
 
@@ -610,14 +2125,14 @@
     submit.addEventListener('click', go);
 
     openModal(el('div', { class: 'modal' },
-      el('h3', {}, 'Новый бот'),
-      el('p', { class: 'sub' }, 'Имя должно быть уникальным. Изменить его потом нельзя.'),
-      el('label', {}, 'Имя пользователя'),
+      el('h3', {}, 'New Bot'),
+      el('p', { class: 'sub' }, 'The username must be unique and cannot be changed later.'),
+      el('label', { class: 'field-lbl' }, 'Username'),
       input,
-      el('p', { class: 'field-hint' }, 'Должно содержать «bot» — например, weather_bot.'),
+      el('p', { class: 'field-hint' }, 'Must contain "bot" — for example, weather_bot.'),
       errBox,
       el('div', { class: 'modal-actions' },
-        el('button', { class: 'btn', onClick: closeModal }, 'Отмена'),
+        el('button', { class: 'btn', type: 'button', onClick: closeModal }, 'Cancel'),
         submit,
       ),
     ));
@@ -627,72 +2142,1903 @@
   function tokenModal(token, name, fresh) {
     const code = el('code', {}, token || '—');
     openModal(el('div', { class: 'modal' },
-      el('h3', {}, 'Токен бота'),
-      el('p', { class: 'sub' }, name ? `Ключ доступа для «${name}».` : 'Ключ доступа бота.'),
-      fresh ? el('div', { class: 'warn' }, 'Сохраните токен сейчас. Относитесь к нему как к паролю: кто им владеет — управляет ботом.') : null,
+      el('h3', {}, 'Bot Token'),
+      el('p', { class: 'sub' }, name ? `Access key for "${name}".` : 'Bot access key.'),
+      fresh ? el('div', { class: 'warn' }, 'Save this token now. You will not be able to view it again — only regenerate it.') : null,
       el('div', { class: 'token-box' },
         code,
-        el('button', { class: 'btn btn-sm', onClick: () => copy(token || '') }, 'Копировать'),
+        el('button', { class: 'btn btn-sm', type: 'button', onClick: () => copy(token || '') }, 'Copy'),
       ),
       el('div', { class: 'modal-actions' },
-        el('button', { class: 'btn btn-primary', onClick: closeModal }, 'Готово'),
+        el('button', { class: 'btn btn-primary', type: 'button', onClick: closeModal }, 'Done'),
       ),
     ));
   }
 
-  async function showToken(bot) {
-    try {
-      const d = await API.detail(bot.id);
-      tokenModal(d && d.token, bot.display_name || `Бот #${bot.id}`, false);
-    } catch (err) {
-      toast(err.message || 'Не удалось получить токен');
-    }
+  async function regenerateBotToken(bot) {
+    const submit = el('button', { class: 'btn btn-primary', type: 'button' }, 'Regenerate');
+    submit.addEventListener('click', async () => {
+      submit.disabled = true;
+      submit.textContent = 'Generating…';
+      try {
+        const res = await API.regenerate(bot.id);
+        if (res && res.token && bot.user != null) {
+          tokenMemory.set(bot.user, res.token);
+          if (String(bot.user) === sbBotSelect.value) sbBotToken.value = res.token;
+        }
+        closeModal();
+        tokenModal(res && res.token, bot.display_name || `Bot #${bot.id}`, true);
+      } catch (err) {
+        toast(err.message || 'Failed to regenerate token');
+        closeModal();
+      }
+    });
+    openModal(el('div', { class: 'modal' },
+      el('h3', {}, 'Regenerate token?'),
+      el('p', { class: 'sub' }, 'The old token will stop working immediately. The new token will also be pre-filled in OAuth Sandbox.'),
+      el('div', { class: 'modal-actions' },
+        el('button', { class: 'btn', type: 'button', onClick: closeModal }, 'Cancel'),
+        submit,
+      ),
+    ));
+  }
+
+  function confirmDeleteBot(bot) {
+    const submit = el('button', { class: 'btn btn-danger', type: 'button' }, 'Delete');
+    submit.addEventListener('click', async () => {
+      submit.disabled = true;
+      submit.textContent = 'Deleting…';
+      try {
+        await API.del(bot.id);
+        closeModal();
+        toast('Bot deleted');
+        await refresh();
+      } catch (err) {
+        toast(err.message || 'Failed to delete bot');
+        closeModal();
+      }
+    });
+    openModal(el('div', { class: 'modal' },
+      el('h3', {}, 'Delete bot?'),
+      el('p', { class: 'sub' }, `"${bot.display_name || bot.username || bot.id}" and its account will be permanently deleted.`),
+      el('div', { class: 'modal-actions' },
+        el('button', { class: 'btn', type: 'button', onClick: closeModal }, 'Cancel'),
+        submit,
+      ),
+    ));
   }
 
   function editBot(bot) {
     const nameInput = el('input', { type: 'text', maxlength: '64' });
     nameInput.value = bot.display_name || '';
-    const descInput = el('textarea', { maxlength: '300', placeholder: 'Чем занимается бот…' });
+    const descInput = el('textarea', { maxlength: '300', placeholder: 'What does this bot do…' });
     descInput.value = bot.description || '';
+
+    const oauthInput = el('input', { type: 'checkbox', class: 'toggle-input' });
+    oauthInput.checked = Boolean(bot.is_oauth);
+
     const errBox = el('div', { class: 'modal-error' });
     errBox.style.display = 'none';
-    const submit = el('button', { class: 'btn btn-primary' }, 'Сохранить');
+    const submit = el('button', { class: 'btn btn-primary', type: 'button' }, 'Save');
 
     async function go() {
       const dn = nameInput.value.trim();
       errBox.style.display = 'none';
       if (!dn) { nameInput.focus(); return; }
       submit.disabled = true;
-      submit.textContent = 'Сохраняем…';
+      submit.textContent = 'Saving…';
       try {
-        await API.edit(bot.id, dn, descInput.value.trim());
+        await API.edit(bot.id, dn, descInput.value.trim(), oauthInput.checked);
         closeModal();
-        toast('Сохранено');
+        toast('Saved');
         await refresh();
       } catch (err) {
-        errBox.textContent = err.message || 'Не удалось сохранить';
+        errBox.textContent = err.message || 'Failed to save changes';
         errBox.style.display = 'block';
         submit.disabled = false;
-        submit.textContent = 'Сохранить';
+        submit.textContent = 'Save';
       }
     }
     submit.addEventListener('click', go);
 
     openModal(el('div', { class: 'modal' },
-      el('h3', {}, 'Изменить бота'),
+      el('h3', {}, 'Edit Bot'),
       el('p', { class: 'sub' }, bot.username ? '@' + bot.username : `id ${bot.id}`),
-      el('label', {}, 'Отображаемое имя'),
+      el('label', { class: 'field-lbl' }, 'Display Name'),
       nameInput,
-      el('label', {}, 'Описание'),
+      el('label', { class: 'field-lbl' }, 'Description'),
       descInput,
+      el('label', { class: 'toggle-row' },
+        el('div', { class: 'toggle-copy' },
+          el('span', { class: 'toggle-title' }, 'Use OAuth API'),
+          el('span', { class: 'toggle-hint' }, 'Allow this bot to create OAuth sessions and request user data'),
+        ),
+        oauthInput,
+        el('span', { class: 'toggle-switch' }),
+      ),
       errBox,
       el('div', { class: 'modal-actions' },
-        el('button', { class: 'btn', onClick: closeModal }, 'Отмена'),
+        el('button', { class: 'btn', type: 'button', onClick: closeModal }, 'Cancel'),
         submit,
       ),
     ));
     setTimeout(() => nameInput.focus(), 50);
   }
+
+  // ---- OAuth Sandbox ----
+
+  function getSandboxAuthHeader() {
+    const botUid = sbBotSelect.value.trim();
+    const token = sbBotToken.value.trim();
+    if (!botUid) {
+      toast('Select a bot first');
+      return null;
+    }
+    if (!token) {
+      toast('Paste your bot token');
+      sbBotToken.focus();
+      return null;
+    }
+    return `${botUid} ${token}`;
+  }
+
+  function appendSandboxLog({ method, path, headers, body, status, response }) {
+    const empty = sbLog.querySelector('.sb-log-empty');
+    if (empty) empty.remove();
+
+    const now = new Date().toLocaleTimeString('en-US', { hour12: false });
+    const ok = status >= 200 && status < 300;
+    const reqText = `Headers:\n${JSON.stringify(headers, null, 2)}\n\nBody:\n${JSON.stringify(body, null, 2)}`;
+    const resText = typeof response === 'string' ? response : JSON.stringify(response, null, 2);
+
+    const curl = `curl -X ${method} "${window.location.origin}${path}" \\\n  -H "Authorization: ${headers.Authorization}" \\\n  -H "Content-Type: application/json" \\\n  -d '${JSON.stringify(body)}'`;
+
+    const entry = el('div', { class: 'sb-entry' },
+      el('div', { class: 'sb-entry-top' },
+        el('span', { class: 'sb-method' }, method),
+        el('span', { class: 'sb-url' }, path),
+        el('span', { class: `sb-status ${ok ? 'ok' : 'err'}` }, `HTTP ${status}`),
+        el('button', { class: 'btn btn-sm', type: 'button', onClick: () => copy(curl) }, 'Copy cURL'),
+        el('span', { class: 'sb-time' }, now),
+      ),
+      el('div', { class: 'sb-code-cols' },
+        el('div', { class: 'sb-code-block' },
+          el('div', { class: 'sb-code-title' }, 'Request'),
+          el('pre', {}, reqText),
+        ),
+        el('div', { class: 'sb-code-block' },
+          el('div', { class: 'sb-code-title' }, 'Response'),
+          el('pre', {}, resText),
+        ),
+      ),
+    );
+
+    sbLog.prepend(entry);
+  }
+
+  async function sandboxRequest(path, body) {
+    const auth = getSandboxAuthHeader();
+    if (!auth) return null;
+    const headers = {
+      Authorization: auth,
+      'Content-Type': 'application/json',
+    };
+    const res = await fetch(path, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+    });
+    let data = null;
+    try { data = await res.json(); } catch { data = await res.text().catch(() => ''); }
+    appendSandboxLog({ method: 'POST', path, headers, body, status: res.status, response: data });
+    return { ok: res.ok, status: res.status, data };
+  }
+
+  document.getElementById('sbCreateBtn').addEventListener('click', async () => {
+    const checked = Array.from(document.querySelectorAll('.sb-scopes input:checked')).map((i) => ({
+      name: i.value,
+      is_need: true,
+    }));
+    if (!checked.length) {
+      toast('Select at least one data scope');
+      return;
+    }
+    const body = { datas: checked };
+    const redir = sbRedirect.value.trim();
+    if (redir) body.redirect_url = redir;
+
+    const result = await sandboxRequest('/api/oauth/create', body);
+    if (result && result.ok && result.data && result.data.token) {
+      sbSessionToken.value = result.data.token;
+      const localUrl = `${window.location.origin}/app/oauth/${result.data.token}`;
+      sbSessionUrl.textContent = result.data.url || localUrl;
+      sbOpenLink.href = `/app/oauth/${result.data.token}`;
+      sbSessionBox.style.display = 'flex';
+      toast('OAuth session created');
+    }
+  });
+
+  document.getElementById('sbCheckBtn').addEventListener('click', async () => {
+    const token = sbSessionToken.value.trim();
+    if (!token) { toast('Enter an OAuth session token'); sbSessionToken.focus(); return; }
+    await sandboxRequest('/api/oauth/check', { token });
+  });
+
+  document.getElementById('sbDeleteBtn').addEventListener('click', async () => {
+    const token = sbSessionToken.value.trim();
+    if (!token) { toast('Enter an OAuth session token'); sbSessionToken.focus(); return; }
+    const result = await sandboxRequest('/api/oauth/delete', { token });
+    if (result && result.ok) {
+      sbSessionBox.style.display = 'none';
+      sbSessionToken.value = '';
+      toast('Session deleted');
+    }
+  });
+
+  document.querySelectorAll('.sb-get-data').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const token = sbSessionToken.value.trim();
+      if (!token) { toast('Enter an OAuth session token'); sbSessionToken.focus(); return; }
+      await sandboxRequest('/api/oauth/get_data', { token, data: btn.dataset.scope });
+    });
+  });
+
+  sbCopyLinkBtn.addEventListener('click', () => copy(sbSessionUrl.textContent || ''));
+
+  document.getElementById('sbClearLogBtn').addEventListener('click', () => {
+    sbLog.innerHTML = '<div class="sb-log-empty">Run any action above to inspect the exact URL, headers, JSON body, and server response.</div>';
+  });
+
+  // ---- Build App Studio (Visual Flex Editor + Google Blockly + Live Preview) ----
+  (() => {
+    let elSeq = 4;
+    let tabSeq = 2;
+    let appModel = {
+      version: 1,
+      title: 'My Bot App',
+      tabs: [
+        {
+          id: 'tab_1',
+          title: 'Home',
+          layout: { direction: 'column', wrap: 'nowrap', gap: 10, alignItems: 'stretch', justifyContent: 'flex-start' },
+          elements: [
+            {
+              id: 'el_1',
+              type: 'emoji',
+              src: '✨',
+              alt: 'sparkle',
+              size: 48,
+              layout: { width: 'full', maxWidth: '100%', flexGrow: 0, alignSelf: 'center', padding: 0, marginTop: 4, marginBottom: 0 },
+            },
+            {
+              id: 'el_2',
+              type: 'text',
+              content: 'Welcome to My Bot App!',
+              size: 'lg',
+              weight: 'bold',
+              align: 'center',
+              color: '',
+              layout: { width: 'full', maxWidth: '100%', flexGrow: 0, alignSelf: 'stretch', padding: 0, marginTop: 0, marginBottom: 0 },
+            },
+            {
+              id: 'el_3',
+              type: 'hint',
+              title: 'Tip',
+              content: 'Click the button below to test Blockly client-side logic.',
+              tone: 'info',
+              layout: { width: 'full', maxWidth: '100%', flexGrow: 0, alignSelf: 'stretch', padding: 10, marginTop: 0, marginBottom: 0 },
+            },
+            {
+              id: 'el_4',
+              type: 'button',
+              label: 'Click me',
+              variant: 'primary',
+              layout: { width: 'full', maxWidth: '100%', flexGrow: 0, alignSelf: 'stretch', padding: 0, marginTop: 4, marginBottom: 0 },
+            },
+          ],
+        },
+      ],
+      blockly_xml: '',
+      actions: [],
+    };
+
+    let activeTabId = 'tab_1';
+    let selectedElId = 'el_4';
+    let dragElId = null;
+    let blocklyWorkspace = null;
+    let blocklyReady = false;
+
+    const appTitleInput = document.getElementById('baAppTitle');
+    const tabListEl = document.getElementById('baTabList');
+    const canvasTitleEl = document.getElementById('baCanvasAppTitle');
+    const canvasTabsEl = document.getElementById('baCanvasTabs');
+    const canvasEl = document.getElementById('baCanvas');
+    const inspectorEl = document.getElementById('baInspector');
+    const tabDirEl = document.getElementById('baTabDir');
+    const tabWrapEl = document.getElementById('baTabWrap');
+    const tabAlignEl = document.getElementById('baTabAlign');
+    const tabJustifyEl = document.getElementById('baTabJustify');
+    const tabGapEl = document.getElementById('baTabGap');
+
+    const liveTitleEl = document.getElementById('baLiveTitle');
+    const liveTabsEl = document.getElementById('baLiveTabs');
+    const liveCanvasEl = document.getElementById('baLiveCanvas');
+    const liveToastEl = document.getElementById('baLiveToast');
+    const jsonOutEl = document.getElementById('baJsonOut');
+
+    function getActiveTab() {
+      return appModel.tabs.find((t) => t.id === activeTabId) || appModel.tabs[0];
+    }
+
+    function computeBoxCss(layout = {}, ov = {}) {
+      const s = {};
+      const w = layout.width || 'full';
+      if (w === 'full') s.width = '100%';
+      else if (w === 'half') s.width = 'calc(50% - 6px)';
+      else if (w === 'third') s.width = 'calc(33.333% - 8px)';
+      else if (w === 'auto') s.width = 'auto';
+      else if (typeof w === 'string' && w.trim()) s.width = w.trim();
+      if (layout.height) s.height = layout.height;
+      if (layout.maxWidth) s.maxWidth = layout.maxWidth;
+      if (layout.minWidth) s.minWidth = layout.minWidth;
+      if (Number(layout.flexGrow) > 0) s.flexGrow = String(layout.flexGrow);
+      if (layout.alignSelf) s.alignSelf = layout.alignSelf;
+      if (Number(layout.marginTop) > 0) s.marginTop = `${layout.marginTop}px`;
+      if (Number(layout.marginBottom) > 0) s.marginBottom = `${layout.marginBottom}px`;
+      const op = ov.opacity !== undefined ? ov.opacity : layout.opacity;
+      if (op !== '' && op != null && Number.isFinite(Number(op))) s.opacity = String(Math.max(0, Math.min(1, Number(op))));
+      return s;
+    }
+
+    function applyVisualOverrides(node, layout = {}, ov = {}) {
+      if (layout.radius !== '' && layout.radius != null && Number.isFinite(Number(layout.radius))) {
+        node.style.borderRadius = `${Math.max(0, Math.min(40, Number(layout.radius)))}px`;
+      }
+      const bg = ov.bgColor !== undefined ? ov.bgColor : layout.bgColor;
+      if (bg) node.style.background = bg;
+      const tc = ov.textColor !== undefined ? ov.textColor : layout.textColor;
+      if (tc) node.style.color = tc;
+      if (Number(layout.padding) > 0) node.style.padding = `${layout.padding}px`;
+      return node;
+    }
+
+    function applyStyle(node, obj) {
+      Object.entries(obj).forEach(([k, v]) => { node.style[k] = v; });
+    }
+
+    const SVG_ICO = {
+      up: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>',
+      down: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
+      copy: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+      trash: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+      x: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
+    };
+
+    function renderElementInner(item, override = null, interactive = false, onBtnClick = null, onInputChange = null) {
+      const ov = override || {};
+      if (item.type === 'text') {
+        const d = el('div', { class: `ba-el-text size-${item.size || 'md'}${item.weight === 'bold' ? ' is-bold' : ''}` },
+          ov.content !== undefined ? ov.content : (item.content || ''));
+        d.style.textAlign = item.align || 'left';
+        if (item.color) d.style.color = item.color;
+        return applyVisualOverrides(d, item.layout, ov);
+      }
+      if (item.type === 'button') {
+        const b = el('button', {
+          type: 'button',
+          class: `ba-el-btn variant-${item.variant || 'primary'}`,
+        }, ov.label !== undefined ? ov.label : (item.label || 'Button'));
+        if (interactive && onBtnClick) b.addEventListener('click', () => onBtnClick(item.id));
+        return applyVisualOverrides(b, item.layout, ov);
+      }
+      if (item.type === 'input') {
+        const inp = el('input', {
+          type: 'text',
+          class: 'ba-el-input',
+          placeholder: item.placeholder || 'Type here…',
+        });
+        inp.value = ov.value !== undefined ? ov.value : (item.value || '');
+        if (!interactive) inp.readOnly = true;
+        else if (onInputChange) inp.addEventListener('input', () => onInputChange(item.id, inp.value));
+        return applyVisualOverrides(inp, item.layout, ov);
+      }
+      if (item.type === 'progress') {
+        const pct = Math.max(0, Math.min(100, Number(ov.progress !== undefined ? ov.progress : item.value) || 0));
+        const fill = el('div', { class: 'ba-el-progress-fill' });
+        fill.style.width = `${pct}%`;
+        return el('div', { class: 'ba-el-progress' }, fill);
+      }
+      if (item.type === 'divider') {
+        return applyVisualOverrides(el('div', { class: 'ba-el-divider' }), item.layout, ov);
+      }
+      if (item.type === 'spacer') {
+        const sp = el('div', { class: 'ba-el-spacer' });
+        const sz = Math.max(4, Math.min(200, Number(item.size) || 16));
+        sp.style.minHeight = `${sz}px`;
+        if (!interactive) sp.style.background = 'rgba(255,255,255,0.03)';
+        return sp;
+      }
+      if (item.type === 'badge') {
+        const txt = ov.content !== undefined ? ov.content : (ov.label !== undefined ? ov.label : (item.content || 'Badge'));
+        return applyVisualOverrides(el('span', { class: `ba-el-pill tone-${item.tone || 'purple'}` }, txt), item.layout, ov);
+      }
+      if (item.type === 'stat') {
+        const val = ov.value !== undefined ? ov.value : (ov.content !== undefined ? ov.content : (item.value || '0'));
+        const lbl = ov.label !== undefined ? ov.label : (item.label || 'Metric');
+        const delta = ov.title !== undefined ? ov.title : (item.delta || '');
+        const row = el('div', { class: 'ba-el-stat-row' }, el('span', { class: 'ba-el-stat-val' }, String(val)));
+        if (delta) row.appendChild(el('span', { class: 'ba-el-stat-delta' }, String(delta)));
+        return applyVisualOverrides(el('div', { class: 'ba-el-stat' }, el('div', { class: 'ba-el-stat-label' }, String(lbl)), row), item.layout, ov);
+      }
+      if (item.type === 'card') {
+        const t = ov.title !== undefined ? ov.title : (item.title || 'Card title');
+        const c = ov.content !== undefined ? ov.content : (item.content || '');
+        const b = ov.label !== undefined ? ov.label : (item.badge || '');
+        const head = el('div', { class: 'ba-el-card-head' }, el('span', { class: 'ba-el-card-title' }, t));
+        if (b) head.appendChild(el('span', { class: 'ba-el-card-badge' }, b));
+        const card = el(item.clickable ? 'button' : 'div', {
+          ...(item.clickable ? { type: 'button' } : {}),
+          class: `ba-el-card${item.clickable ? ' is-clickable' : ''}`,
+        }, head);
+        if (c) card.appendChild(el('div', { class: 'ba-el-card-body' }, c));
+        if (interactive && item.clickable && onBtnClick) card.addEventListener('click', () => onBtnClick(item.id));
+        return applyVisualOverrides(card, item.layout, ov);
+      }
+      if (item.type === 'image') {
+        const src = String(ov.value !== undefined ? ov.value : (item.src || '')).trim();
+        const h = Math.max(40, Math.min(420, Number(item.height) || 140));
+        const fit = item.fit === 'contain' ? 'contain' : 'cover';
+        const wrap = el('div', { class: 'ba-el-image-wrap' });
+        if (/^(https?:\/\/|\/cdn\/|data:image\/)/i.test(src)) {
+          const img = el('img', { src, alt: item.caption || 'image', class: 'ba-el-image' });
+          img.style.height = `${h}px`;
+          img.style.objectFit = fit;
+          wrap.appendChild(img);
+        } else {
+          const ph = el('div', { class: 'ba-el-image-placeholder' }, 'Paste image URL in inspector');
+          ph.style.height = `${h}px`;
+          wrap.appendChild(ph);
+        }
+        const cap = ov.content !== undefined ? ov.content : (item.caption || '');
+        if (cap) wrap.appendChild(el('div', { class: 'ba-el-image-caption' }, cap));
+        return applyVisualOverrides(wrap, item.layout, ov);
+      }
+      if (item.type === 'toggle') {
+        const checked = ov.checked !== undefined ? Boolean(ov.checked) : Boolean(item.checked);
+        const lbl = ov.label !== undefined ? ov.label : (item.label || 'Enable option');
+        const sw = el('span', { class: `ba-el-switch${checked ? ' is-on' : ''}` }, el('span', { class: 'ba-el-switch-thumb' }));
+        const row = el('button', { type: 'button', class: 'ba-el-toggle-row' }, el('span', { class: 'ba-el-toggle-label' }, lbl), sw);
+        if (interactive && onInputChange) row.addEventListener('click', () => onInputChange(item.id, !checked, 'toggle'));
+        return applyVisualOverrides(row, item.layout, ov);
+      }
+      if (item.type === 'slider') {
+        const min = Number.isFinite(Number(item.min)) ? Number(item.min) : 0;
+        const max = Number.isFinite(Number(item.max)) ? Number(item.max) : 100;
+        const step = Number(item.step) > 0 ? Number(item.step) : 1;
+        const val = Number(ov.value !== undefined ? ov.value : (item.value ?? min));
+        const lbl = ov.label !== undefined ? ov.label : (item.label || 'Value');
+        const valSpan = el('span', { class: 'ba-el-slider-val' }, String(val));
+        const inp = el('input', { type: 'range', class: 'ba-el-slider', min: String(min), max: String(max), step: String(step) });
+        inp.value = String(val);
+        if (!interactive) inp.disabled = true;
+        else if (onInputChange) inp.addEventListener('input', () => { valSpan.textContent = inp.value; onInputChange(item.id, Number(inp.value)); });
+        return applyVisualOverrides(el('div', { class: 'ba-el-slider-wrap' },
+          el('div', { class: 'ba-el-slider-head' }, el('span', { class: 'ba-el-slider-label' }, lbl), valSpan),
+          inp,
+        ), item.layout, ov);
+      }
+      if (item.type === 'select') {
+        const opts = Array.isArray(item.options) ? item.options : String(item.options || 'Option 1, Option 2').split(',').map((s) => s.trim()).filter(Boolean);
+        const val = String(ov.value !== undefined ? ov.value : (item.value || opts[0] || ''));
+        const lbl = ov.label !== undefined ? ov.label : (item.label || '');
+        const sel = el('select', { class: 'ba-el-select' });
+        opts.forEach((o) => {
+          const opt = el('option', { value: o }, o);
+          if (o === val) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        if (!interactive) sel.disabled = true;
+        else if (onInputChange) sel.addEventListener('change', () => onInputChange(item.id, sel.value));
+        const wrap = el('div', { class: 'ba-el-select-wrap' });
+        if (lbl) wrap.appendChild(el('span', { class: 'ba-el-select-label' }, lbl));
+        wrap.appendChild(sel);
+        return applyVisualOverrides(wrap, item.layout, ov);
+      }
+      if (item.type === 'emoji') {
+        const wrap = el('div', { class: 'ba-el-emoji' });
+        const raw = String(item.src || '').trim();
+        const sz = Math.max(16, Math.min(160, Number(item.size) || 48));
+        if (/^(https?:\/\/|\/cdn\/|data:image\/)/i.test(raw)) {
+          const img = el('img', { src: raw, alt: item.alt || 'emoji' });
+          img.style.width = `${sz}px`;
+          img.style.height = `${sz}px`;
+          wrap.appendChild(img);
+        } else {
+          const sp = el('span', {}, raw || '✨');
+          sp.style.fontSize = `${sz}px`;
+          sp.style.lineHeight = '1.1';
+          wrap.appendChild(sp);
+        }
+        return wrap;
+      }
+      if (item.type === 'hint') {
+        const h = el('div', { class: `ba-el-hint tone-${item.tone || 'info'}` });
+        const t = ov.title !== undefined ? ov.title : (item.title || '');
+        const c = ov.content !== undefined ? ov.content : (item.content || '');
+        if (t) h.appendChild(el('strong', {}, t));
+        if (c) h.appendChild(el('span', {}, c));
+        if (Number(item.layout?.padding) > 0) h.style.padding = `${item.layout.padding}px`;
+        return h;
+      }
+      return el('div');
+    }
+
+    // Updates ONLY the canvas & tab lists — NEVER destroys inspector focus while typing!
+    function renderCanvasOnly() {
+      const tab = getActiveTab();
+      if (!tab) return;
+      activeTabId = tab.id;
+      canvasTitleEl.textContent = appModel.title || 'My Bot App';
+
+      tabDirEl.value = tab.layout.direction || 'column';
+      tabWrapEl.value = tab.layout.wrap || 'nowrap';
+      tabAlignEl.value = tab.layout.alignItems || 'stretch';
+      tabJustifyEl.value = tab.layout.justifyContent || 'flex-start';
+      tabGapEl.value = String(tab.layout.gap ?? 10);
+
+      tabListEl.innerHTML = '';
+      appModel.tabs.forEach((t) => {
+        const row = el('div', { class: `ba-tab-row${t.id === tab.id ? ' active' : ''}`, onClick: () => { activeTabId = t.id; selectedElId = t.elements[0]?.id || null; renderDesigner(); } },
+          el('span', {}, `${t.title} (${t.id})`),
+        );
+        if (appModel.tabs.length > 1) {
+          row.appendChild(el('button', {
+            type: 'button',
+            class: 'ba-mini-del',
+            title: 'Delete tab',
+            html: SVG_ICO.x,
+            onClick: (e) => {
+              e.stopPropagation();
+              appModel.tabs = appModel.tabs.filter((x) => x.id !== t.id);
+              if (activeTabId === t.id) activeTabId = appModel.tabs[0].id;
+              renderDesigner();
+            },
+          }));
+        }
+        tabListEl.appendChild(row);
+      });
+
+      canvasTabsEl.innerHTML = '';
+      canvasTabsEl.style.display = appModel.tabs.length > 1 ? 'flex' : 'none';
+      appModel.tabs.forEach((t) => {
+        canvasTabsEl.appendChild(el('button', {
+          type: 'button',
+          class: `ba-app-frame-tab${t.id === tab.id ? ' active' : ''}`,
+          onClick: () => { activeTabId = t.id; selectedElId = t.elements[0]?.id || null; renderDesigner(); },
+        }, t.title));
+      });
+
+      canvasEl.innerHTML = '';
+      canvasEl.style.flexDirection = tab.layout.direction || 'column';
+      canvasEl.style.flexWrap = tab.layout.wrap || 'nowrap';
+      canvasEl.style.gap = `${tab.layout.gap ?? 10}px`;
+      canvasEl.style.alignItems = tab.layout.alignItems || 'stretch';
+      canvasEl.style.justifyContent = tab.layout.justifyContent || 'flex-start';
+
+      if (!tab.elements.length) {
+        canvasEl.appendChild(el('div', { class: 'ba-canvas-empty' }, 'Click any element in the left palette to add it to this tab.'));
+      } else {
+        tab.elements.forEach((item) => {
+          const wrap = el('div', {
+            class: `ba-item-wrap${item.id === selectedElId ? ' selected' : ''}`,
+            draggable: 'true',
+          });
+          applyStyle(wrap, computeBoxCss(item.layout));
+          wrap.appendChild(renderElementInner(item, null, false));
+          wrap.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (selectedElId !== item.id) {
+              selectedElId = item.id;
+              renderDesigner();
+            }
+          });
+          wrap.addEventListener('dragstart', () => { dragElId = item.id; wrap.style.opacity = '0.5'; });
+          wrap.addEventListener('dragend', () => { dragElId = null; wrap.style.opacity = '1'; });
+          wrap.addEventListener('dragover', (e) => { e.preventDefault(); wrap.classList.add('drag-over'); });
+          wrap.addEventListener('dragleave', () => wrap.classList.remove('drag-over'));
+          wrap.addEventListener('drop', (e) => {
+            e.preventDefault();
+            wrap.classList.remove('drag-over');
+            if (!dragElId || dragElId === item.id) return;
+            const list = tab.elements;
+            const fromIdx = list.findIndex((x) => x.id === dragElId);
+            const toIdx = list.findIndex((x) => x.id === item.id);
+            if (fromIdx === -1 || toIdx === -1) return;
+            const [moved] = list.splice(fromIdx, 1);
+            list.splice(toIdx, 0, moved);
+            renderDesigner();
+          });
+          canvasEl.appendChild(wrap);
+        });
+      }
+    }
+
+    function renderDesigner() {
+      const tab = getActiveTab();
+      if (!tab) return;
+      appTitleInput.value = appModel.title;
+      renderCanvasOnly();
+      renderInspector(tab);
+    }
+
+    function propInput(label, value, onChange, type = 'text', extra = {}) {
+      const inp = el(type === 'textarea' ? 'textarea' : 'input', { ...(type !== 'textarea' ? { type } : {}), ...extra });
+      inp.value = value ?? '';
+      inp.addEventListener('input', () => onChange(inp.value));
+      return el('div', { class: 'ba-prop-row' }, el('label', {}, label), inp);
+    }
+
+    function propSelect(label, value, options, onChange) {
+      const sel = el('select');
+      options.forEach(([val, lbl]) => {
+        const opt = el('option', { value: val }, lbl);
+        if (val === value) opt.selected = true;
+        sel.appendChild(opt);
+      });
+      sel.addEventListener('change', () => onChange(sel.value));
+      return el('div', { class: 'ba-prop-row' }, el('label', {}, label), sel);
+    }
+
+    function renderInspector(tab) {
+      inspectorEl.innerHTML = '';
+      inspectorEl.appendChild(el('div', { class: 'ba-col-title' }, el('span', {}, 'Element Properties')));
+
+      const item = tab.elements.find((x) => x.id === selectedElId);
+      if (!item) {
+        inspectorEl.appendChild(el('div', { style: 'font-size:13px;color:var(--text-muted);' }, 'Select an element on the canvas to edit its content and CSS layout.'));
+        inspectorEl.appendChild(el('div', { class: 'ba-col-title', style: 'margin-top:8px;' }, el('span', {}, 'Active Tab')));
+        inspectorEl.appendChild(propInput('Tab Title', tab.title, (v) => { tab.title = v; renderCanvasOnly(); }));
+        return;
+      }
+
+      if (!item.layout) item.layout = { width: 'full', maxWidth: '100%', flexGrow: 0, alignSelf: 'stretch', padding: 0, marginTop: 0, marginBottom: 0 };
+
+      inspectorEl.appendChild(el('div', { class: 'ba-id-pill' },
+        el('span', {}, `ID: ${item.id} · ${item.type}`),
+        el('button', { type: 'button', class: 'btn btn-sm', html: `${SVG_ICO.copy}<span>Copy</span>`, onClick: () => copy(item.id) }),
+      ));
+
+      if (item.type === 'text') {
+        inspectorEl.appendChild(propInput('Text Content', item.content, (v) => { item.content = v; renderCanvasOnly(); }, 'textarea'));
+        inspectorEl.appendChild(el('div', { class: 'ba-prop-grid' },
+          propSelect('Size', item.size || 'md', [['sm', 'Small'], ['md', 'Medium'], ['lg', 'Large'], ['xl', 'XL']], (v) => { item.size = v; renderCanvasOnly(); }),
+          propSelect('Weight', item.weight || 'normal', [['normal', 'Regular'], ['bold', 'Bold']], (v) => { item.weight = v; renderCanvasOnly(); }),
+          propSelect('Align', item.align || 'left', [['left', 'Left'], ['center', 'Center'], ['right', 'Right']], (v) => { item.align = v; renderCanvasOnly(); }),
+          propInput('Color (hex)', item.color || '', (v) => { item.color = v; renderCanvasOnly(); }, 'text', { placeholder: '#ededef' }),
+        ));
+      } else if (item.type === 'button') {
+        inspectorEl.appendChild(propInput('Button Label', item.label, (v) => { item.label = v; renderCanvasOnly(); }));
+        inspectorEl.appendChild(propSelect('Variant', item.variant || 'primary', [['primary', 'Primary'], ['secondary', 'Secondary'], ['danger', 'Danger']], (v) => { item.variant = v; renderCanvasOnly(); }));
+      } else if (item.type === 'input') {
+        inspectorEl.appendChild(propInput('Placeholder', item.placeholder || '', (v) => { item.placeholder = v; renderCanvasOnly(); }));
+        inspectorEl.appendChild(propInput('Default Value', item.value || '', (v) => { item.value = v; renderCanvasOnly(); }));
+      } else if (item.type === 'progress') {
+        inspectorEl.appendChild(propInput('Progress (0-100%)', String(item.value ?? 50), (v) => { item.value = Math.max(0, Math.min(100, Number(v) || 0)); renderCanvasOnly(); }, 'number', { min: '0', max: '100' }));
+      } else if (item.type === 'emoji') {
+        inspectorEl.appendChild(propInput('Image URL, !<pack:name>, or Emoji', item.src, (v) => { item.src = v; renderCanvasOnly(); }));
+        inspectorEl.appendChild(propInput('Size (px)', String(item.size || 48), (v) => { item.size = Number(v) || 48; renderCanvasOnly(); }, 'number', { min: '16', max: '160' }));
+      } else if (item.type === 'hint') {
+        inspectorEl.appendChild(propInput('Hint Title', item.title || '', (v) => { item.title = v; renderCanvasOnly(); }));
+        inspectorEl.appendChild(propInput('Hint Body', item.content || '', (v) => { item.content = v; renderCanvasOnly(); }, 'textarea'));
+        inspectorEl.appendChild(propSelect('Tone', item.tone || 'info', [['info', 'Info'], ['success', 'Success'], ['warn', 'Warning'], ['danger', 'Danger']], (v) => { item.tone = v; renderCanvasOnly(); }));
+      } else if (item.type === 'card') {
+        inspectorEl.appendChild(propInput('Card Title', item.title || '', (v) => { item.title = v; renderCanvasOnly(); }));
+        inspectorEl.appendChild(propInput('Card Body', item.content || '', (v) => { item.content = v; renderCanvasOnly(); }, 'textarea'));
+        inspectorEl.appendChild(el('div', { class: 'ba-prop-grid' },
+          propInput('Badge (optional)', item.badge || '', (v) => { item.badge = v; renderCanvasOnly(); }),
+          propSelect('Clickable', item.clickable ? 'true' : 'false', [['false', 'No'], ['true', 'Yes (fires click)']], (v) => { item.clickable = v === 'true'; renderCanvasOnly(); }),
+        ));
+      } else if (item.type === 'stat') {
+        inspectorEl.appendChild(propInput('Metric Label', item.label || '', (v) => { item.label = v; renderCanvasOnly(); }));
+        inspectorEl.appendChild(el('div', { class: 'ba-prop-grid' },
+          propInput('Value', String(item.value ?? '0'), (v) => { item.value = v; renderCanvasOnly(); }),
+          propInput('Delta / Tag', item.delta || '', (v) => { item.delta = v; renderCanvasOnly(); }, 'text', { placeholder: '+12%' }),
+        ));
+      } else if (item.type === 'badge') {
+        inspectorEl.appendChild(propInput('Badge Text', item.content || '', (v) => { item.content = v; renderCanvasOnly(); }));
+        inspectorEl.appendChild(propSelect('Tone', item.tone || 'purple', [['purple', 'Purple'], ['green', 'Green'], ['amber', 'Amber'], ['red', 'Red'], ['neutral', 'Neutral']], (v) => { item.tone = v; renderCanvasOnly(); }));
+      } else if (item.type === 'image') {
+        inspectorEl.appendChild(propInput('Image URL', item.src || '', (v) => { item.src = v; renderCanvasOnly(); }, 'text', { placeholder: 'https://... or /cdn/...' }));
+        inspectorEl.appendChild(el('div', { class: 'ba-prop-grid' },
+          propInput('Height (px)', String(item.height || 140), (v) => { item.height = Math.max(40, Math.min(420, Number(v) || 140)); renderCanvasOnly(); }, 'number', { min: '40', max: '420' }),
+          propSelect('Object Fit', item.fit || 'cover', [['cover', 'Cover'], ['contain', 'Contain']], (v) => { item.fit = v; renderCanvasOnly(); }),
+        ));
+        inspectorEl.appendChild(propInput('Caption (optional)', item.caption || '', (v) => { item.caption = v; renderCanvasOnly(); }));
+      } else if (item.type === 'toggle') {
+        inspectorEl.appendChild(propInput('Label', item.label || '', (v) => { item.label = v; renderCanvasOnly(); }));
+        inspectorEl.appendChild(propSelect('Default State', item.checked ? 'true' : 'false', [['false', 'Off'], ['true', 'On']], (v) => { item.checked = v === 'true'; renderCanvasOnly(); }));
+      } else if (item.type === 'slider') {
+        inspectorEl.appendChild(propInput('Label', item.label || '', (v) => { item.label = v; renderCanvasOnly(); }));
+        inspectorEl.appendChild(el('div', { class: 'ba-prop-grid' },
+          propInput('Min', String(item.min ?? 0), (v) => { item.min = Number(v) || 0; renderCanvasOnly(); }, 'number'),
+          propInput('Max', String(item.max ?? 100), (v) => { item.max = Number(v) || 100; renderCanvasOnly(); }, 'number'),
+          propInput('Step', String(item.step ?? 1), (v) => { item.step = Number(v) || 1; renderCanvasOnly(); }, 'number'),
+          propInput('Default Value', String(item.value ?? 50), (v) => { item.value = Number(v) || 0; renderCanvasOnly(); }, 'number'),
+        ));
+      } else if (item.type === 'select') {
+        inspectorEl.appendChild(propInput('Label', item.label || '', (v) => { item.label = v; renderCanvasOnly(); }));
+        inspectorEl.appendChild(propInput('Options (comma-separated)', Array.isArray(item.options) ? item.options.join(', ') : (item.options || ''), (v) => { item.options = v.split(',').map((s) => s.trim()).filter(Boolean); renderCanvasOnly(); }));
+        inspectorEl.appendChild(propInput('Default Value', item.value || '', (v) => { item.value = v; renderCanvasOnly(); }));
+      } else if (item.type === 'spacer') {
+        inspectorEl.appendChild(propInput('Size (px)', String(item.size || 16), (v) => { item.size = Math.max(4, Math.min(200, Number(v) || 16)); renderCanvasOnly(); }, 'number', { min: '4', max: '200' }));
+      }
+
+      // CSS Flexible Layout Properties
+      inspectorEl.appendChild(el('div', { class: 'ba-col-title', style: 'margin-top:6px;' }, el('span', {}, 'CSS Layout & Style')));
+      inspectorEl.appendChild(el('div', { class: 'ba-prop-grid' },
+        propSelect('Width', ['full', 'half', 'third', 'auto'].includes(item.layout.width) ? item.layout.width : 'full', [
+          ['full', 'Full (100%)'],
+          ['half', 'Half (50%)'],
+          ['third', 'Third (33%)'],
+          ['auto', 'Auto'],
+        ], (v) => { item.layout.width = v; renderCanvasOnly(); }),
+        propInput('Max Width', item.layout.maxWidth || '100%', (v) => { item.layout.maxWidth = v; renderCanvasOnly(); }, 'text', { placeholder: '100% / 260px' }),
+        propSelect('Align Self', item.layout.alignSelf || 'stretch', [
+          ['stretch', 'Stretch'],
+          ['flex-start', 'Start'],
+          ['center', 'Center'],
+          ['flex-end', 'End'],
+        ], (v) => { item.layout.alignSelf = v; renderCanvasOnly(); }),
+        propInput('Flex Grow', String(item.layout.flexGrow || 0), (v) => { item.layout.flexGrow = Math.max(0, Number(v) || 0); renderCanvasOnly(); }, 'number', { min: '0', max: '12' }),
+        propInput('Margin Top (px)', String(item.layout.marginTop || 0), (v) => { item.layout.marginTop = Math.max(0, Number(v) || 0); renderCanvasOnly(); }, 'number', { min: '0', max: '48' }),
+        propInput('Margin Bottom (px)', String(item.layout.marginBottom || 0), (v) => { item.layout.marginBottom = Math.max(0, Number(v) || 0); renderCanvasOnly(); }, 'number', { min: '0', max: '48' }),
+        propInput('Padding (px)', String(item.layout.padding || 0), (v) => { item.layout.padding = Math.max(0, Number(v) || 0); renderCanvasOnly(); }, 'number', { min: '0', max: '40' }),
+        propInput('Radius (px)', item.layout.radius ?? '', (v) => { item.layout.radius = v === '' ? '' : Math.max(0, Math.min(40, Number(v) || 0)); renderCanvasOnly(); }, 'number', { min: '0', max: '40', placeholder: 'auto' }),
+        propInput('Background (hex)', item.layout.bgColor || '', (v) => { item.layout.bgColor = v; renderCanvasOnly(); }, 'text', { placeholder: '#202026' }),
+        propInput('Text Color (hex)', item.layout.textColor || '', (v) => { item.layout.textColor = v; renderCanvasOnly(); }, 'text', { placeholder: '#ededef' }),
+        propInput('Height', item.layout.height || '', (v) => { item.layout.height = v; renderCanvasOnly(); }, 'text', { placeholder: 'auto / 120px' }),
+        propInput('Opacity (0-1)', item.layout.opacity ?? '', (v) => { item.layout.opacity = v === '' ? '' : Math.max(0, Math.min(1, Number(v))); renderCanvasOnly(); }, 'number', { min: '0', max: '1', step: '0.1', placeholder: '1' }),
+      ));
+
+      // Active tab title editor right in the inspector too
+      inspectorEl.appendChild(el('div', { class: 'ba-col-title', style: 'margin-top:6px;' }, el('span', {}, 'Active Tab')));
+      inspectorEl.appendChild(propInput('Tab Title', tab.title, (v) => { tab.title = v; renderCanvasOnly(); }));
+
+      const idx = tab.elements.findIndex((x) => x.id === item.id);
+      inspectorEl.appendChild(el('div', { style: 'display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;' },
+        el('button', {
+          type: 'button',
+          class: 'btn btn-sm',
+          title: 'Move up',
+          html: SVG_ICO.up,
+          onClick: () => {
+            if (idx > 0) {
+              [tab.elements[idx - 1], tab.elements[idx]] = [tab.elements[idx], tab.elements[idx - 1]];
+              renderDesigner();
+            }
+          },
+        }),
+        el('button', {
+          type: 'button',
+          class: 'btn btn-sm',
+          title: 'Move down',
+          html: SVG_ICO.down,
+          onClick: () => {
+            if (idx < tab.elements.length - 1) {
+              [tab.elements[idx + 1], tab.elements[idx]] = [tab.elements[idx], tab.elements[idx + 1]];
+              renderDesigner();
+            }
+          },
+        }),
+        el('button', {
+          type: 'button',
+          class: 'btn btn-sm',
+          title: 'Duplicate element',
+          html: SVG_ICO.copy,
+          onClick: () => {
+            const clone = JSON.parse(JSON.stringify(item));
+            clone.id = `el_${++elSeq}`;
+            tab.elements.splice(idx + 1, 0, clone);
+            selectedElId = clone.id;
+            renderDesigner();
+          },
+        }),
+        el('button', {
+          type: 'button',
+          class: 'btn btn-sm btn-danger',
+          style: 'margin-left:auto;',
+          title: 'Delete element',
+          html: `${SVG_ICO.trash}<span>Delete</span>`,
+          onClick: () => {
+            tab.elements = tab.elements.filter((x) => x.id !== item.id);
+            selectedElId = tab.elements[0]?.id || null;
+            renderDesigner();
+          },
+        }),
+      ));
+    }
+
+    // ---- Google Blockly Setup (Scratch-style Zelos renderer) ----
+    function initBlockly() {
+      if (blocklyReady || typeof window.Blockly === 'undefined') return;
+      blocklyReady = true;
+      const B = window.Blockly;
+
+      B.defineBlocksWithJsonArray([
+        {
+          type: 'clody_on_open',
+          message0: 'when app opens %1 %2',
+          args0: [{ type: 'input_dummy' }, { type: 'input_statement', name: 'DO' }],
+          colour: '#eab308',
+        },
+        {
+          type: 'clody_on_click',
+          message0: 'when button %1 clicked %2 %3',
+          args0: [
+            { type: 'field_input', name: 'EL_ID', text: 'el_4' },
+            { type: 'input_dummy' },
+            { type: 'input_statement', name: 'DO' },
+          ],
+          colour: '#eab308',
+        },
+        {
+          type: 'clody_on_input',
+          message0: 'when input %1 changes %2 %3',
+          args0: [
+            { type: 'field_input', name: 'EL_ID', text: 'el_5' },
+            { type: 'input_dummy' },
+            { type: 'input_statement', name: 'DO' },
+          ],
+          colour: '#eab308',
+        },
+        {
+          type: 'clody_on_bot_response',
+          message0: 'when bot responds %1 %2',
+          args0: [{ type: 'input_dummy' }, { type: 'input_statement', name: 'DO' }],
+          colour: '#eab308',
+        },
+        {
+          type: 'clody_every_sec',
+          message0: 'every %1 seconds %2 %3',
+          args0: [
+            { type: 'field_number', name: 'SEC', value: 2, min: 0.5, max: 60 },
+            { type: 'input_dummy' },
+            { type: 'input_statement', name: 'DO' },
+          ],
+          colour: '#eab308',
+        },
+        // Control & Loops
+        {
+          type: 'clody_repeat',
+          message0: 'repeat %1 times %2 %3',
+          args0: [
+            { type: 'input_value', name: 'TIMES' },
+            { type: 'input_dummy' },
+            { type: 'input_statement', name: 'DO' },
+          ],
+          previousStatement: null,
+          nextStatement: null,
+          colour: '#f59e0b',
+        },
+        {
+          type: 'clody_while',
+          message0: 'while %1 do %2 %3',
+          args0: [
+            { type: 'input_value', name: 'COND' },
+            { type: 'input_dummy' },
+            { type: 'input_statement', name: 'DO' },
+          ],
+          previousStatement: null,
+          nextStatement: null,
+          colour: '#f59e0b',
+        },
+        {
+          type: 'clody_for',
+          message0: 'for %1 from %2 to %3 %4 %5',
+          args0: [
+            { type: 'field_input', name: 'VAR', text: 'i' },
+            { type: 'input_value', name: 'FROM' },
+            { type: 'input_value', name: 'TO' },
+            { type: 'input_dummy' },
+            { type: 'input_statement', name: 'DO' },
+          ],
+          previousStatement: null,
+          nextStatement: null,
+          colour: '#f59e0b',
+        },
+        {
+          type: 'clody_wait',
+          message0: 'wait %1 seconds',
+          args0: [{ type: 'input_value', name: 'SEC' }],
+          previousStatement: null,
+          nextStatement: null,
+          colour: '#f59e0b',
+        },
+        {
+          type: 'clody_if_simple',
+          message0: 'if %1 then %2 %3',
+          args0: [
+            { type: 'input_value', name: 'COND' },
+            { type: 'input_dummy' },
+            { type: 'input_statement', name: 'THEN' },
+          ],
+          previousStatement: null,
+          nextStatement: null,
+          colour: '#f59e0b',
+        },
+        {
+          type: 'clody_if',
+          message0: 'if %1 then %2 else %3',
+          args0: [
+            { type: 'input_value', name: 'COND' },
+            { type: 'input_statement', name: 'THEN' },
+            { type: 'input_statement', name: 'ELSE' },
+          ],
+          previousStatement: null,
+          nextStatement: null,
+          colour: '#f59e0b',
+        },
+        {
+          type: 'clody_break',
+          message0: 'break loop / stop',
+          previousStatement: null,
+          colour: '#f59e0b',
+        },
+        // UI
+        {
+          type: 'clody_set_text',
+          message0: 'set text of %1 to %2',
+          args0: [
+            { type: 'field_input', name: 'EL_ID', text: 'el_2' },
+            { type: 'input_value', name: 'VAL' },
+          ],
+          previousStatement: null,
+          nextStatement: null,
+          colour: '#7c3aed',
+        },
+        {
+          type: 'clody_get_value',
+          message0: 'value of %1',
+          args0: [{ type: 'field_input', name: 'EL_ID', text: 'el_5' }],
+          output: null,
+          colour: '#7c3aed',
+        },
+        {
+          type: 'clody_set_progress',
+          message0: 'set progress %1 to %2 %%',
+          args0: [
+            { type: 'field_input', name: 'EL_ID', text: 'el_6' },
+            { type: 'input_value', name: 'VAL' },
+          ],
+          previousStatement: null,
+          nextStatement: null,
+          colour: '#7c3aed',
+        },
+        {
+          type: 'clody_set_style',
+          message0: 'set style %1 of %2 to %3',
+          args0: [
+            { type: 'field_dropdown', name: 'PROP', options: [['background', 'bgColor'], ['text color', 'textColor'], ['opacity', 'opacity']] },
+            { type: 'field_input', name: 'EL_ID', text: 'el_2' },
+            { type: 'input_value', name: 'VAL' },
+          ],
+          previousStatement: null,
+          nextStatement: null,
+          colour: '#7c3aed',
+        },
+        {
+          type: 'clody_set_hint',
+          message0: 'set hint %1 title %2 body %3',
+          args0: [
+            { type: 'field_input', name: 'EL_ID', text: 'el_3' },
+            { type: 'input_value', name: 'TITLE' },
+            { type: 'input_value', name: 'BODY' },
+          ],
+          previousStatement: null,
+          nextStatement: null,
+          colour: '#7c3aed',
+        },
+        {
+          type: 'clody_set_visible',
+          message0: 'set element %1 visible %2',
+          args0: [
+            { type: 'field_input', name: 'EL_ID', text: 'el_3' },
+            { type: 'field_dropdown', name: 'VIS', options: [['true', 'true'], ['false', 'false']] },
+          ],
+          previousStatement: null,
+          nextStatement: null,
+          colour: '#7c3aed',
+        },
+        {
+          type: 'clody_switch_tab',
+          message0: 'switch to tab %1',
+          args0: [{ type: 'field_input', name: 'TAB_ID', text: 'tab_1' }],
+          previousStatement: null,
+          nextStatement: null,
+          colour: '#7c3aed',
+        },
+        {
+          type: 'clody_toast',
+          message0: 'show toast %1',
+          args0: [{ type: 'input_value', name: 'TEXT' }],
+          previousStatement: null,
+          nextStatement: null,
+          colour: '#7c3aed',
+        },
+        // Bot API
+        {
+          type: 'clody_send_bot',
+          message0: 'send to bot · action %1 data %2',
+          args0: [
+            { type: 'input_value', name: 'ACTION' },
+            { type: 'input_value', name: 'PAYLOAD' },
+          ],
+          previousStatement: null,
+          nextStatement: null,
+          colour: '#0ea5e9',
+        },
+        {
+          type: 'clody_bot_field',
+          message0: 'bot response field %1',
+          args0: [{ type: 'field_input', name: 'KEY', text: 'status' }],
+          output: null,
+          colour: '#0ea5e9',
+        },
+        {
+          type: 'clody_bot_raw',
+          message0: 'raw bot response',
+          output: null,
+          colour: '#0ea5e9',
+        },
+        // Variables & Lists
+        {
+          type: 'clody_set_var',
+          message0: 'set var %1 to %2',
+          args0: [
+            { type: 'field_input', name: 'NAME', text: 'clicks' },
+            { type: 'input_value', name: 'VAL' },
+          ],
+          previousStatement: null,
+          nextStatement: null,
+          colour: '#f97316',
+        },
+        {
+          type: 'clody_change_var',
+          message0: 'change var %1 by %2',
+          args0: [
+            { type: 'field_input', name: 'NAME', text: 'clicks' },
+            { type: 'input_value', name: 'DELTA' },
+          ],
+          previousStatement: null,
+          nextStatement: null,
+          colour: '#f97316',
+        },
+        {
+          type: 'clody_get_var',
+          message0: 'var %1',
+          args0: [{ type: 'field_input', name: 'NAME', text: 'clicks' }],
+          output: null,
+          colour: '#f97316',
+        },
+        {
+          type: 'clody_list_push',
+          message0: 'push %1 to list %2',
+          args0: [
+            { type: 'input_value', name: 'VAL' },
+            { type: 'field_input', name: 'NAME', text: 'items' },
+          ],
+          previousStatement: null,
+          nextStatement: null,
+          colour: '#ef4444',
+        },
+        {
+          type: 'clody_list_get',
+          message0: 'item %1 of list %2',
+          args0: [
+            { type: 'input_value', name: 'IDX' },
+            { type: 'field_input', name: 'NAME', text: 'items' },
+          ],
+          output: null,
+          colour: '#ef4444',
+        },
+        {
+          type: 'clody_list_len',
+          message0: 'length of list %1',
+          args0: [{ type: 'field_input', name: 'NAME', text: 'items' }],
+          output: 'Number',
+          colour: '#ef4444',
+        },
+        {
+          type: 'clody_list_clear',
+          message0: 'clear list %1',
+          args0: [{ type: 'field_input', name: 'NAME', text: 'items' }],
+          previousStatement: null,
+          nextStatement: null,
+          colour: '#ef4444',
+        },
+        // Logic
+        {
+          type: 'clody_compare',
+          message0: '%1 %2 %3',
+          args0: [
+            { type: 'input_value', name: 'A' },
+            { type: 'field_dropdown', name: 'OP', options: [['==', 'eq'], ['!=', 'neq'], ['>', 'gt'], ['<', 'lt'], ['>=', 'gte'], ['<=', 'lte']] },
+            { type: 'input_value', name: 'B' },
+          ],
+          output: 'Boolean',
+          colour: '#10b981',
+        },
+        {
+          type: 'clody_logic',
+          message0: '%1 %2 %3',
+          args0: [
+            { type: 'input_value', name: 'A' },
+            { type: 'field_dropdown', name: 'OP', options: [['and', 'and'], ['or', 'or']] },
+            { type: 'input_value', name: 'B' },
+          ],
+          output: 'Boolean',
+          colour: '#10b981',
+        },
+        {
+          type: 'clody_not',
+          message0: 'not %1',
+          args0: [{ type: 'input_value', name: 'A' }],
+          output: 'Boolean',
+          colour: '#10b981',
+        },
+        {
+          type: 'clody_bool',
+          message0: '%1',
+          args0: [{ type: 'field_dropdown', name: 'VAL', options: [['true', 'true'], ['false', 'false']] }],
+          output: 'Boolean',
+          colour: '#10b981',
+        },
+        // Math
+        {
+          type: 'clody_math',
+          message0: '%1 %2 %3',
+          args0: [
+            { type: 'input_value', name: 'A' },
+            { type: 'field_dropdown', name: 'OP', options: [['+', 'add'], ['-', 'sub'], ['*', 'mul'], ['/', 'div'], ['%', 'mod'], ['^', 'pow']] },
+            { type: 'input_value', name: 'B' },
+          ],
+          output: 'Number',
+          colour: '#14b8a6',
+        },
+        {
+          type: 'clody_random',
+          message0: 'random integer %1 to %2',
+          args0: [
+            { type: 'input_value', name: 'MIN' },
+            { type: 'input_value', name: 'MAX' },
+          ],
+          output: 'Number',
+          colour: '#14b8a6',
+        },
+        {
+          type: 'clody_math_fn',
+          message0: '%1 of %2',
+          args0: [
+            { type: 'field_dropdown', name: 'OP', options: [['round', 'round'], ['floor', 'floor'], ['ceil', 'ceil'], ['abs', 'abs']] },
+            { type: 'input_value', name: 'A' },
+          ],
+          output: 'Number',
+          colour: '#14b8a6',
+        },
+        {
+          type: 'clody_number',
+          message0: '%1',
+          args0: [{ type: 'field_number', name: 'VAL', value: 1 }],
+          output: 'Number',
+          colour: '#14b8a6',
+        },
+        // Text
+        {
+          type: 'clody_text',
+          message0: '"%1"',
+          args0: [{ type: 'field_input', name: 'VAL', text: 'Hello!' }],
+          output: 'String',
+          colour: '#6366f1',
+        },
+        {
+          type: 'clody_concat',
+          message0: 'join %1 + %2',
+          args0: [
+            { type: 'input_value', name: 'A' },
+            { type: 'input_value', name: 'B' },
+          ],
+          output: 'String',
+          colour: '#6366f1',
+        },
+        {
+          type: 'clody_str_len',
+          message0: 'length of text %1',
+          args0: [{ type: 'input_value', name: 'A' }],
+          output: 'Number',
+          colour: '#6366f1',
+        },
+        {
+          type: 'clody_str_contains',
+          message0: '%1 contains %2',
+          args0: [
+            { type: 'input_value', name: 'A' },
+            { type: 'input_value', name: 'B' },
+          ],
+          output: 'Boolean',
+          colour: '#6366f1',
+        },
+        {
+          type: 'clody_str_case',
+          message0: '%1 of %2',
+          args0: [
+            { type: 'field_dropdown', name: 'OP', options: [['UPPERCASE', 'upper'], ['lowercase', 'lower']] },
+            { type: 'input_value', name: 'A' },
+          ],
+          output: 'String',
+          colour: '#6366f1',
+        },
+      ]);
+
+      const toolbox = {
+        kind: 'categoryToolbox',
+        contents: [
+          {
+            kind: 'category', name: 'Events', colour: '#eab308',
+            contents: [
+              { kind: 'block', type: 'clody_on_open' },
+              { kind: 'block', type: 'clody_on_click' },
+              { kind: 'block', type: 'clody_on_input' },
+              { kind: 'block', type: 'clody_on_bot_response' },
+              { kind: 'block', type: 'clody_every_sec' },
+            ],
+          },
+          {
+            kind: 'category', name: 'Control', colour: '#f59e0b',
+            contents: [
+              { kind: 'block', type: 'clody_repeat' },
+              { kind: 'block', type: 'clody_while' },
+              { kind: 'block', type: 'clody_for' },
+              { kind: 'block', type: 'clody_wait' },
+              { kind: 'block', type: 'clody_if_simple' },
+              { kind: 'block', type: 'clody_if' },
+              { kind: 'block', type: 'clody_break' },
+            ],
+          },
+          {
+            kind: 'category', name: 'UI', colour: '#7c3aed',
+            contents: [
+              { kind: 'block', type: 'clody_set_text' },
+              { kind: 'block', type: 'clody_get_value' },
+              { kind: 'block', type: 'clody_set_progress' },
+              { kind: 'block', type: 'clody_set_style' },
+              { kind: 'block', type: 'clody_set_hint' },
+              { kind: 'block', type: 'clody_set_visible' },
+              { kind: 'block', type: 'clody_switch_tab' },
+              { kind: 'block', type: 'clody_toast' },
+            ],
+          },
+          {
+            kind: 'category', name: 'Bot API', colour: '#0ea5e9',
+            contents: [
+              { kind: 'block', type: 'clody_send_bot' },
+              { kind: 'block', type: 'clody_bot_field' },
+              { kind: 'block', type: 'clody_bot_raw' },
+            ],
+          },
+          {
+            kind: 'category', name: 'Variables', colour: '#f97316',
+            contents: [
+              { kind: 'block', type: 'clody_set_var' },
+              { kind: 'block', type: 'clody_change_var' },
+              { kind: 'block', type: 'clody_get_var' },
+            ],
+          },
+          {
+            kind: 'category', name: 'Lists', colour: '#ef4444',
+            contents: [
+              { kind: 'block', type: 'clody_list_push' },
+              { kind: 'block', type: 'clody_list_get' },
+              { kind: 'block', type: 'clody_list_len' },
+              { kind: 'block', type: 'clody_list_clear' },
+            ],
+          },
+          {
+            kind: 'category', name: 'Logic', colour: '#10b981',
+            contents: [
+              { kind: 'block', type: 'clody_compare' },
+              { kind: 'block', type: 'clody_logic' },
+              { kind: 'block', type: 'clody_not' },
+              { kind: 'block', type: 'clody_bool' },
+            ],
+          },
+          {
+            kind: 'category', name: 'Math', colour: '#14b8a6',
+            contents: [
+              { kind: 'block', type: 'clody_number' },
+              { kind: 'block', type: 'clody_math' },
+              { kind: 'block', type: 'clody_random' },
+              { kind: 'block', type: 'clody_math_fn' },
+            ],
+          },
+          {
+            kind: 'category', name: 'Text', colour: '#6366f1',
+            contents: [
+              { kind: 'block', type: 'clody_text' },
+              { kind: 'block', type: 'clody_concat' },
+              { kind: 'block', type: 'clody_str_len' },
+              { kind: 'block', type: 'clody_str_contains' },
+              { kind: 'block', type: 'clody_str_case' },
+            ],
+          },
+        ],
+      };
+
+      const darkTheme = B.Theme.defineTheme('clodyDark', {
+        base: B.Themes.Classic,
+        componentStyles: {
+          workspaceBackgroundColour: '#101016',
+          toolboxBackgroundColour: '#16161c',
+          toolboxForegroundColour: '#ededef',
+          flyoutBackgroundColour: '#1c1c24',
+          flyoutForegroundColour: '#ededef',
+          flyoutOpacity: 0.96,
+          scrollbarColour: '#323240',
+        },
+      });
+
+      blocklyWorkspace = B.inject('blocklyDiv', {
+        toolbox,
+        renderer: 'zelos',
+        theme: darkTheme,
+        grid: { spacing: 22, length: 2, colour: '#242430', snap: true },
+        zoom: { controls: true, wheel: true, startScale: 0.88 },
+      });
+
+      blocklyWorkspace.addChangeListener(() => {
+        syncBlocklyToModel();
+      });
+    }
+
+    function compileExpr(block) {
+      if (!block) return { expr: 'literal', value: '' };
+      switch (block.type) {
+        case 'clody_text':
+          return { expr: 'literal', value: block.getFieldValue('VAL') || '' };
+        case 'clody_number':
+          return { expr: 'literal', value: Number(block.getFieldValue('VAL')) || 0 };
+        case 'clody_bool':
+          return { expr: 'bool', value: block.getFieldValue('VAL') === 'true' };
+        case 'clody_get_var':
+          return { expr: 'get_var', name: block.getFieldValue('NAME') || '' };
+        case 'clody_get_value':
+          return { expr: 'get_value', elementId: block.getFieldValue('EL_ID') || '' };
+        case 'clody_bot_field':
+          return { expr: 'bot_response', key: block.getFieldValue('KEY') || '' };
+        case 'clody_bot_raw':
+          return { expr: 'bot_response', key: '' };
+        case 'clody_concat':
+          return { expr: 'concat', a: compileExpr(block.getInputTargetBlock('A')), b: compileExpr(block.getInputTargetBlock('B')) };
+        case 'clody_str_len':
+          return { expr: 'str_len', a: compileExpr(block.getInputTargetBlock('A')) };
+        case 'clody_str_contains':
+          return { expr: 'str_contains', a: compileExpr(block.getInputTargetBlock('A')), b: compileExpr(block.getInputTargetBlock('B')) };
+        case 'clody_str_case':
+          return { expr: 'str_case', op: block.getFieldValue('OP'), a: compileExpr(block.getInputTargetBlock('A')) };
+        case 'clody_math':
+          return { expr: 'math', op: block.getFieldValue('OP'), a: compileExpr(block.getInputTargetBlock('A')), b: compileExpr(block.getInputTargetBlock('B')) };
+        case 'clody_random':
+          return { expr: 'random', min: compileExpr(block.getInputTargetBlock('MIN')), max: compileExpr(block.getInputTargetBlock('MAX')) };
+        case 'clody_math_fn':
+          return { expr: 'math_fn', op: block.getFieldValue('OP'), a: compileExpr(block.getInputTargetBlock('A')) };
+        case 'clody_compare':
+          return { expr: 'compare', op: block.getFieldValue('OP'), a: compileExpr(block.getInputTargetBlock('A')), b: compileExpr(block.getInputTargetBlock('B')) };
+        case 'clody_logic':
+          return { expr: 'logic', op: block.getFieldValue('OP'), a: compileExpr(block.getInputTargetBlock('A')), b: compileExpr(block.getInputTargetBlock('B')) };
+        case 'clody_not':
+          return { expr: 'not', a: compileExpr(block.getInputTargetBlock('A')) };
+        case 'clody_list_get':
+          return { expr: 'list_get', name: block.getFieldValue('NAME') || '', index: compileExpr(block.getInputTargetBlock('IDX')) };
+        case 'clody_list_len':
+          return { expr: 'list_len', name: block.getFieldValue('NAME') || '' };
+        default:
+          return { expr: 'literal', value: '' };
+      }
+    }
+
+    function compileStmtChain(firstBlock) {
+      const out = [];
+      let b = firstBlock;
+      while (b) {
+        if (b.type === 'clody_repeat') {
+          out.push({ op: 'repeat', times: compileExpr(b.getInputTargetBlock('TIMES')), body: compileStmtChain(b.getInputTargetBlock('DO')) });
+        } else if (b.type === 'clody_while') {
+          out.push({ op: 'while', cond: compileExpr(b.getInputTargetBlock('COND')), body: compileStmtChain(b.getInputTargetBlock('DO')) });
+        } else if (b.type === 'clody_for') {
+          out.push({ op: 'for', varName: b.getFieldValue('VAR') || 'i', from: compileExpr(b.getInputTargetBlock('FROM')), to: compileExpr(b.getInputTargetBlock('TO')), body: compileStmtChain(b.getInputTargetBlock('DO')) });
+        } else if (b.type === 'clody_wait') {
+          out.push({ op: 'wait', seconds: compileExpr(b.getInputTargetBlock('SEC')) });
+        } else if (b.type === 'clody_break') {
+          out.push({ op: 'break' });
+        } else if (b.type === 'clody_if_simple') {
+          out.push({ op: 'if', cond: compileExpr(b.getInputTargetBlock('COND')), then: compileStmtChain(b.getInputTargetBlock('THEN')), else: [] });
+        } else if (b.type === 'clody_if') {
+          out.push({ op: 'if', cond: compileExpr(b.getInputTargetBlock('COND')), then: compileStmtChain(b.getInputTargetBlock('THEN')), else: compileStmtChain(b.getInputTargetBlock('ELSE')) });
+        } else if (b.type === 'clody_set_text') {
+          out.push({ op: 'set_text', elementId: b.getFieldValue('EL_ID'), value: compileExpr(b.getInputTargetBlock('VAL')) });
+        } else if (b.type === 'clody_set_progress') {
+          out.push({ op: 'set_progress', elementId: b.getFieldValue('EL_ID'), value: compileExpr(b.getInputTargetBlock('VAL')) });
+        } else if (b.type === 'clody_set_style') {
+          out.push({ op: 'set_style', prop: b.getFieldValue('PROP'), elementId: b.getFieldValue('EL_ID'), value: compileExpr(b.getInputTargetBlock('VAL')) });
+        } else if (b.type === 'clody_set_hint') {
+          out.push({ op: 'set_hint', elementId: b.getFieldValue('EL_ID'), title: compileExpr(b.getInputTargetBlock('TITLE')), content: compileExpr(b.getInputTargetBlock('BODY')) });
+        } else if (b.type === 'clody_set_visible') {
+          out.push({ op: 'set_visible', elementId: b.getFieldValue('EL_ID'), visible: b.getFieldValue('VIS') === 'true' });
+        } else if (b.type === 'clody_switch_tab') {
+          out.push({ op: 'switch_tab', tabId: b.getFieldValue('TAB_ID') });
+        } else if (b.type === 'clody_toast') {
+          out.push({ op: 'toast', text: compileExpr(b.getInputTargetBlock('TEXT')) });
+        } else if (b.type === 'clody_send_bot') {
+          out.push({ op: 'send_to_bot', action: compileExpr(b.getInputTargetBlock('ACTION')), payload: compileExpr(b.getInputTargetBlock('PAYLOAD')) });
+        } else if (b.type === 'clody_set_var') {
+          out.push({ op: 'set_var', name: b.getFieldValue('NAME'), value: compileExpr(b.getInputTargetBlock('VAL')) });
+        } else if (b.type === 'clody_change_var') {
+          out.push({ op: 'change_var', name: b.getFieldValue('NAME'), delta: compileExpr(b.getInputTargetBlock('DELTA')) });
+        } else if (b.type === 'clody_list_push') {
+          out.push({ op: 'list_push', name: b.getFieldValue('NAME'), value: compileExpr(b.getInputTargetBlock('VAL')) });
+        } else if (b.type === 'clody_list_clear') {
+          out.push({ op: 'list_clear', name: b.getFieldValue('NAME') });
+        }
+        b = b.getNextBlock();
+      }
+      return out;
+    }
+
+    function syncBlocklyToModel() {
+      if (!blocklyWorkspace || typeof window.Blockly === 'undefined') return;
+      const topBlocks = blocklyWorkspace.getTopBlocks(true);
+      const actions = [];
+      for (const tb of topBlocks) {
+        if (tb.type === 'clody_on_open') {
+          actions.push({ event: 'on_app_open', body: compileStmtChain(tb.getInputTargetBlock('DO')) });
+        } else if (tb.type === 'clody_on_click') {
+          actions.push({ event: 'on_button_click', elementId: tb.getFieldValue('EL_ID'), body: compileStmtChain(tb.getInputTargetBlock('DO')) });
+        } else if (tb.type === 'clody_on_input') {
+          actions.push({ event: 'on_input_change', elementId: tb.getFieldValue('EL_ID'), body: compileStmtChain(tb.getInputTargetBlock('DO')) });
+        } else if (tb.type === 'clody_on_bot_response') {
+          actions.push({ event: 'on_bot_response', body: compileStmtChain(tb.getInputTargetBlock('DO')) });
+        } else if (tb.type === 'clody_every_sec') {
+          actions.push({ event: 'every_sec', seconds: Number(tb.getFieldValue('SEC')) || 1, body: compileStmtChain(tb.getInputTargetBlock('DO')) });
+        }
+      }
+      appModel.actions = actions;
+      try {
+        const xml = window.Blockly.Xml.workspaceToDom(blocklyWorkspace);
+        appModel.blockly_xml = window.Blockly.Xml.domToText(xml);
+      } catch {}
+    }
+
+    function exportAppJson() {
+      syncBlocklyToModel();
+      return JSON.stringify(appModel, null, 2);
+    }
+
+    // ---- Async Live Interactive Preview Runner ----
+    let liveTabId = 'tab_1';
+    let liveOverrides = {};
+    let liveVars = {};
+    let liveLists = {};
+    let liveLastBotResp = null;
+    let liveToastTimer = null;
+    let liveIntervals = [];
+    let liveRunGen = 0;
+
+    function findAppElement(id) {
+      for (const t of appModel.tabs) {
+        const f = t.elements.find((x) => x.id === id);
+        if (f) return f;
+      }
+      return null;
+    }
+
+    function evalLiveExpr(expr) {
+      if (expr == null) return '';
+      if (typeof expr !== 'object') return expr;
+      if (expr.expr === 'literal') return expr.value ?? '';
+      if (expr.expr === 'bool') return Boolean(expr.value);
+      if (expr.expr === 'get_var') return liveVars[expr.name] ?? '';
+      if (expr.expr === 'get_value') {
+        const ov = liveOverrides[expr.elementId] || {};
+        if (ov.value !== undefined) return ov.value;
+        if (ov.content !== undefined) return ov.content;
+        const found = findAppElement(expr.elementId);
+        return found?.value ?? found?.content ?? found?.label ?? '';
+      }
+      if (expr.expr === 'bot_response') {
+        const key = String(expr.key || '').trim();
+        if (!key) return JSON.stringify(liveLastBotResp ?? '');
+        return liveLastBotResp && typeof liveLastBotResp === 'object' ? (liveLastBotResp[key] ?? '') : '';
+      }
+      if (expr.expr === 'concat') return `${evalLiveExpr(expr.a)}${evalLiveExpr(expr.b)}`;
+      if (expr.expr === 'str_len') return String(evalLiveExpr(expr.a) ?? '').length;
+      if (expr.expr === 'str_contains') return String(evalLiveExpr(expr.a) ?? '').includes(String(evalLiveExpr(expr.b) ?? ''));
+      if (expr.expr === 'str_case') {
+        const s = String(evalLiveExpr(expr.a) ?? '');
+        return expr.op === 'upper' ? s.toUpperCase() : s.toLowerCase();
+      }
+      if (expr.expr === 'math') {
+        const a = Number(evalLiveExpr(expr.a)) || 0;
+        const b = Number(evalLiveExpr(expr.b)) || 0;
+        if (expr.op === 'add') return a + b;
+        if (expr.op === 'sub') return a - b;
+        if (expr.op === 'mul') return a * b;
+        if (expr.op === 'div') return b === 0 ? 0 : a / b;
+        if (expr.op === 'mod') return b === 0 ? 0 : a % b;
+        if (expr.op === 'pow') return Math.pow(a, b);
+      }
+      if (expr.expr === 'math_fn') {
+        const x = Number(evalLiveExpr(expr.a)) || 0;
+        if (expr.op === 'round') return Math.round(x);
+        if (expr.op === 'floor') return Math.floor(x);
+        if (expr.op === 'ceil') return Math.ceil(x);
+        if (expr.op === 'abs') return Math.abs(x);
+      }
+      if (expr.expr === 'random') {
+        const lo = Math.ceil(Number(evalLiveExpr(expr.min)) || 0);
+        const hi = Math.floor(Number(evalLiveExpr(expr.max)) || 10);
+        const a = Math.min(lo, hi), b = Math.max(lo, hi);
+        return Math.floor(Math.random() * (b - a + 1)) + a;
+      }
+      if (expr.expr === 'compare') {
+        const a = evalLiveExpr(expr.a);
+        const b = evalLiveExpr(expr.b);
+        if (expr.op === 'eq') return String(a) === String(b);
+        if (expr.op === 'neq') return String(a) !== String(b);
+        if (expr.op === 'gt') return Number(a) > Number(b);
+        if (expr.op === 'lt') return Number(a) < Number(b);
+        if (expr.op === 'gte') return Number(a) >= Number(b);
+        if (expr.op === 'lte') return Number(a) <= Number(b);
+      }
+      if (expr.expr === 'logic') {
+        const a = Boolean(evalLiveExpr(expr.a));
+        return expr.op === 'and' ? (a && Boolean(evalLiveExpr(expr.b))) : (a || Boolean(evalLiveExpr(expr.b)));
+      }
+      if (expr.expr === 'not') return !Boolean(evalLiveExpr(expr.a));
+      if (expr.expr === 'list_get') return (liveLists[expr.name] || [])[Math.max(0, Math.floor(Number(evalLiveExpr(expr.index)) || 0))] ?? '';
+      if (expr.expr === 'list_len') return (liveLists[expr.name] || []).length;
+      return '';
+    }
+
+    function showLiveToast(msg) {
+      liveToastEl.textContent = String(msg || '');
+      liveToastEl.style.display = 'block';
+      clearTimeout(liveToastTimer);
+      liveToastTimer = setTimeout(() => { liveToastEl.style.display = 'none'; }, 2800);
+    }
+
+    async function runLiveStmts(stmts, gen, budget = { steps: 0 }) {
+      for (const st of (stmts || [])) {
+        if (gen !== liveRunGen || ++budget.steps > 1000) return 'BREAK';
+        if (st.op === 'break') return 'BREAK';
+        if (st.op === 'wait') {
+          const sec = Math.max(0, Math.min(10, Number(evalLiveExpr(st.seconds)) || 0));
+          renderLivePreview(false);
+          if (sec > 0) await new Promise((r) => setTimeout(r, Math.round(sec * 1000)));
+          if (gen !== liveRunGen) return 'BREAK';
+        } else if (st.op === 'repeat') {
+          const n = Math.max(0, Math.min(200, Math.floor(Number(evalLiveExpr(st.times)) || 0)));
+          for (let i = 0; i < n; i++) {
+            if (await runLiveStmts(st.body, gen, budget) === 'BREAK') break;
+          }
+        } else if (st.op === 'while') {
+          let g = 0;
+          while (Boolean(evalLiveExpr(st.cond)) && g++ < 200) {
+            if (await runLiveStmts(st.body, gen, budget) === 'BREAK') break;
+          }
+        } else if (st.op === 'for') {
+          const from = Math.floor(Number(evalLiveExpr(st.from)) || 0);
+          const to = Math.floor(Number(evalLiveExpr(st.to)) || 0);
+          const step = from <= to ? 1 : -1;
+          let g = 0;
+          for (let v = from; step > 0 ? v <= to : v >= to; v += step) {
+            if (++g > 200) break;
+            liveVars[st.varName || 'i'] = v;
+            if (await runLiveStmts(st.body, gen, budget) === 'BREAK') break;
+          }
+        } else if (st.op === 'if') {
+          if (await runLiveStmts(evalLiveExpr(st.cond) ? st.then : st.else, gen, budget) === 'BREAK') return 'BREAK';
+        } else if (st.op === 'set_text') {
+          const val = String(evalLiveExpr(st.value));
+          liveOverrides[st.elementId] = { ...(liveOverrides[st.elementId] || {}), content: val, label: val, value: val };
+        } else if (st.op === 'set_progress') {
+          const pct = Math.max(0, Math.min(100, Number(evalLiveExpr(st.value)) || 0));
+          liveOverrides[st.elementId] = { ...(liveOverrides[st.elementId] || {}), progress: pct };
+        } else if (st.op === 'set_style') {
+          const val = evalLiveExpr(st.value);
+          if (st.prop === 'bgColor') liveOverrides[st.elementId] = { ...(liveOverrides[st.elementId] || {}), bgColor: String(val ?? '') };
+          else if (st.prop === 'textColor') liveOverrides[st.elementId] = { ...(liveOverrides[st.elementId] || {}), textColor: String(val ?? '') };
+          else if (st.prop === 'opacity') liveOverrides[st.elementId] = { ...(liveOverrides[st.elementId] || {}), opacity: Number(val) };
+        } else if (st.op === 'set_hint') {
+          liveOverrides[st.elementId] = { ...(liveOverrides[st.elementId] || {}), title: String(evalLiveExpr(st.title)), content: String(evalLiveExpr(st.content)) };
+        } else if (st.op === 'set_visible') {
+          liveOverrides[st.elementId] = { ...(liveOverrides[st.elementId] || {}), hidden: !st.visible };
+        } else if (st.op === 'switch_tab') {
+          liveTabId = st.tabId;
+        } else if (st.op === 'set_var') {
+          liveVars[st.name] = evalLiveExpr(st.value);
+        } else if (st.op === 'change_var') {
+          liveVars[st.name] = (Number(liveVars[st.name]) || 0) + (Number(evalLiveExpr(st.delta)) || 0);
+        } else if (st.op === 'list_push') {
+          if (!Array.isArray(liveLists[st.name])) liveLists[st.name] = [];
+          liveLists[st.name].push(evalLiveExpr(st.value));
+        } else if (st.op === 'list_clear') {
+          liveLists[st.name] = [];
+        } else if (st.op === 'toast') {
+          showLiveToast(evalLiveExpr(st.text));
+        } else if (st.op === 'send_to_bot') {
+          showLiveToast(`Sent inter_app → ${evalLiveExpr(st.action)}`);
+        }
+      }
+      return null;
+    }
+
+    async function fireLiveEvent(eventType, elId = null) {
+      const gen = liveRunGen;
+      for (const h of (appModel.actions || [])) {
+        if (h.event !== eventType) continue;
+        if ((eventType === 'on_button_click' || eventType === 'on_input_change') && h.elementId && h.elementId !== elId) continue;
+        await runLiveStmts(h.body, gen);
+      }
+      if (gen === liveRunGen) renderLivePreview(false);
+    }
+
+    function clearLiveIntervals() {
+      liveIntervals.forEach((id) => clearInterval(id));
+      liveIntervals = [];
+    }
+
+    function renderLivePreview(reset = false) {
+      syncBlocklyToModel();
+      if (reset) {
+        clearLiveIntervals();
+        liveRunGen++;
+        liveTabId = appModel.tabs[0]?.id || '';
+        liveOverrides = {};
+        liveVars = {};
+        liveLists = {};
+        liveLastBotResp = null;
+        const gen = liveRunGen;
+        for (const h of (appModel.actions || [])) {
+          if (h.event === 'every_sec') {
+            const ms = Math.max(500, Math.min(60000, Math.round((Number(h.seconds) || 1) * 1000)));
+            liveIntervals.push(setInterval(async () => {
+              await runLiveStmts(h.body, gen);
+              if (gen === liveRunGen) renderLivePreview(false);
+            }, ms));
+          }
+        }
+        fireLiveEvent('on_app_open');
+        return;
+      }
+      jsonOutEl.textContent = exportAppJson();
+      liveTitleEl.textContent = appModel.title || 'My Bot App';
+      const tab = appModel.tabs.find((t) => t.id === liveTabId) || appModel.tabs[0];
+      liveTabsEl.innerHTML = '';
+      liveTabsEl.style.display = appModel.tabs.length > 1 ? 'flex' : 'none';
+      appModel.tabs.forEach((t) => {
+        liveTabsEl.appendChild(el('button', {
+          type: 'button',
+          class: `ba-app-frame-tab${t.id === tab?.id ? ' active' : ''}`,
+          onClick: () => { liveTabId = t.id; renderLivePreview(false); },
+        }, t.title));
+      });
+      liveCanvasEl.innerHTML = '';
+      if (!tab) return;
+      liveCanvasEl.style.flexDirection = tab.layout.direction || 'column';
+      liveCanvasEl.style.flexWrap = tab.layout.wrap || 'nowrap';
+      liveCanvasEl.style.gap = `${tab.layout.gap ?? 10}px`;
+      liveCanvasEl.style.alignItems = tab.layout.alignItems || 'stretch';
+      liveCanvasEl.style.justifyContent = tab.layout.justifyContent || 'flex-start';
+
+      tab.elements.forEach((item) => {
+        const ov = liveOverrides[item.id] || {};
+        if (ov.hidden) return;
+        const wrap = el('div');
+        applyStyle(wrap, computeBoxCss(item.layout, ov));
+        wrap.appendChild(renderElementInner(
+          item,
+          ov,
+          true,
+          (btnId) => fireLiveEvent('on_button_click', btnId),
+          (inpId, val, kind) => {
+            if (kind === 'toggle') {
+              liveOverrides[inpId] = { ...(liveOverrides[inpId] || {}), checked: Boolean(val), value: Boolean(val) };
+            } else {
+              liveOverrides[inpId] = { ...(liveOverrides[inpId] || {}), value: val };
+            }
+            fireLiveEvent('on_input_change', inpId);
+          },
+        ));
+        liveCanvasEl.appendChild(wrap);
+      });
+    }
+
+    // ---- Event Wiring ----
+    appTitleInput.addEventListener('input', () => {
+      appModel.title = appTitleInput.value;
+      canvasTitleEl.textContent = appModel.title || 'My Bot App';
+    });
+
+    document.getElementById('baAddTabBtn').addEventListener('click', () => {
+      const id = `tab_${tabSeq++}`;
+      appModel.tabs.push({
+        id,
+        title: `Tab ${appModel.tabs.length + 1}`,
+        layout: { direction: 'column', wrap: 'nowrap', gap: 10, alignItems: 'stretch', justifyContent: 'flex-start' },
+        elements: [],
+      });
+      activeTabId = id;
+      selectedElId = null;
+      renderDesigner();
+    });
+
+    document.querySelectorAll('[data-add-el]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tab = getActiveTab();
+        if (!tab) return;
+        const type = btn.dataset.addEl;
+        const id = `el_${++elSeq}`;
+        const baseLayout = { width: 'full', maxWidth: '100%', flexGrow: 0, alignSelf: 'stretch', padding: 0, marginTop: 0, marginBottom: 0 };
+        let item;
+        if (type === 'text') item = { id, type, content: 'New text block', size: 'md', weight: 'normal', align: 'left', color: '', layout: baseLayout };
+        else if (type === 'button') item = { id, type, label: 'Action', variant: 'primary', layout: baseLayout };
+        else if (type === 'input') item = { id, type, placeholder: 'Enter text…', value: '', layout: baseLayout };
+        else if (type === 'progress') item = { id, type, value: 50, layout: baseLayout };
+        else if (type === 'card') item = { id, type, title: 'Feature Card', content: 'Describe anything here.', badge: 'NEW', clickable: false, layout: baseLayout };
+        else if (type === 'stat') item = { id, type, label: 'Total Score', value: '1,240', delta: '+12%', layout: { ...baseLayout, width: 'half' } };
+        else if (type === 'badge') item = { id, type, content: 'Active', tone: 'purple', layout: { ...baseLayout, width: 'auto', alignSelf: 'flex-start' } };
+        else if (type === 'image') item = { id, type, src: '', height: 140, fit: 'cover', caption: '', layout: baseLayout };
+        else if (type === 'toggle') item = { id, type, label: 'Enable feature', checked: false, layout: baseLayout };
+        else if (type === 'slider') item = { id, type, label: 'Intensity', min: 0, max: 100, step: 1, value: 50, layout: baseLayout };
+        else if (type === 'select') item = { id, type, label: 'Choose mode', options: ['Standard', 'Pro', 'Ultra'], value: 'Standard', layout: baseLayout };
+        else if (type === 'divider') item = { id, type, layout: baseLayout };
+        else if (type === 'spacer') item = { id, type, size: 16, layout: baseLayout };
+        else if (type === 'emoji') item = { id, type, src: '🚀', alt: 'emoji', size: 48, layout: { ...baseLayout, alignSelf: 'center' } };
+        else item = { id, type: 'hint', title: 'Notice', content: 'Helpful hint text', tone: 'info', layout: baseLayout };
+        tab.elements.push(item);
+        selectedElId = id;
+        renderDesigner();
+      });
+    });
+
+    [tabDirEl, tabWrapEl, tabAlignEl, tabJustifyEl, tabGapEl].forEach((ctrl) => {
+      ctrl.addEventListener('change', () => {
+        const tab = getActiveTab();
+        if (!tab) return;
+        tab.layout.direction = tabDirEl.value;
+        tab.layout.wrap = tabWrapEl.value;
+        tab.layout.alignItems = tabAlignEl.value;
+        tab.layout.justifyContent = tabJustifyEl.value;
+        tab.layout.gap = Math.max(0, Math.min(48, Number(tabGapEl.value) || 0));
+        renderDesigner();
+      });
+    });
+
+    document.querySelectorAll('.ba-mode-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.baPane;
+        document.querySelectorAll('.ba-mode-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('.ba-pane').forEach((p) => p.classList.toggle('active', p.id === `ba-pane-${target}`));
+        if (target === 'logic') {
+          initBlockly();
+          setTimeout(() => { if (blocklyWorkspace && window.Blockly) window.Blockly.svgResize(blocklyWorkspace); }, 40);
+        } else if (target === 'preview') {
+          renderLivePreview(true);
+        }
+      });
+    });
+
+    document.getElementById('baLoadSampleBlocksBtn').addEventListener('click', () => {
+      initBlockly();
+      if (!blocklyWorkspace || !window.Blockly) return;
+      const sampleXml = `<xml xmlns="https://developers.google.com/blockly/xml">
+        <block type="clody_on_click" x="30" y="30">
+          <field name="EL_ID">el_4</field>
+          <statement name="DO">
+            <block type="clody_set_var">
+              <field name="NAME">clicks</field>
+              <value name="VAL">
+                <block type="clody_math">
+                  <field name="OP">add</field>
+                  <value name="A"><block type="clody_get_var"><field name="NAME">clicks</field></block></value>
+                  <value name="B"><block type="clody_number"><field name="VAL">1</field></block></value>
+                </block>
+              </value>
+              <next>
+                <block type="clody_set_text">
+                  <field name="EL_ID">el_2</field>
+                  <value name="VAL">
+                    <block type="clody_concat">
+                      <value name="A"><block type="clody_text"><field name="VAL">Clicked: </field></block></value>
+                      <value name="B"><block type="clody_get_var"><field name="NAME">clicks</field></block></value>
+                    </block>
+                  </value>
+                  <next>
+                    <block type="clody_toast">
+                      <value name="TEXT"><block type="clody_text"><field name="VAL">Updated by Blockly!</field></block></value>
+                    </block>
+                  </next>
+                </block>
+              </next>
+            </block>
+          </statement>
+        </block>
+      </xml>`;
+      blocklyWorkspace.clear();
+      const dom = window.Blockly.utils.xml.textToDom(sampleXml);
+      window.Blockly.Xml.domToWorkspace(dom, blocklyWorkspace);
+      syncBlocklyToModel();
+      toast('Example Blockly logic loaded');
+    });
+
+    document.getElementById('baResetPreviewBtn').addEventListener('click', () => renderLivePreview(true));
+    document.getElementById('baSimBotBtn').addEventListener('click', () => {
+      try {
+        liveLastBotResp = JSON.parse(document.getElementById('baSimBotJson').value || '{}');
+        fireLiveEvent('on_bot_response');
+        toast('Bot response event triggered');
+      } catch {
+        toast('Invalid JSON in simulator');
+      }
+    });
+
+    document.getElementById('baCopyJsonBtn').addEventListener('click', () => copy(exportAppJson()));
+    document.getElementById('baCopyJsonBtn2').addEventListener('click', () => copy(exportAppJson()));
+
+    document.getElementById('baImportBtn').addEventListener('click', () => {
+      const ta = el('textarea', { rows: '8', placeholder: 'Paste exported app JSON here…' });
+      const err = el('div', { class: 'modal-error', style: 'display:none;' });
+      const submit = el('button', { type: 'button', class: 'btn btn-primary' }, 'Import');
+      submit.addEventListener('click', () => {
+        try {
+          const parsed = JSON.parse(ta.value);
+          if (!parsed || !Array.isArray(parsed.tabs) || !parsed.tabs.length) throw new Error('JSON must contain a tabs array');
+          appModel = parsed;
+          activeTabId = appModel.tabs[0].id;
+          selectedElId = appModel.tabs[0].elements?.[0]?.id || null;
+          if (appModel.blockly_xml && blocklyWorkspace && window.Blockly) {
+            blocklyWorkspace.clear();
+            const dom = window.Blockly.utils.xml.textToDom(appModel.blockly_xml);
+            window.Blockly.Xml.domToWorkspace(dom, blocklyWorkspace);
+          }
+          closeModal();
+          renderDesigner();
+          toast('App JSON imported');
+        } catch (e) {
+          err.textContent = e.message || 'Invalid JSON';
+          err.style.display = 'block';
+        }
+      });
+      openModal(el('div', { class: 'modal' },
+        el('h3', {}, 'Import App JSON'),
+        el('p', { class: 'sub' }, 'Load a previously exported Clody Bot App JSON into the editor.'),
+        ta,
+        err,
+        el('div', { class: 'modal-actions' },
+          el('button', { type: 'button', class: 'btn', onClick: closeModal }, 'Cancel'),
+          submit,
+        ),
+      ));
+    });
+
+    window.__baOnShow = () => {
+      renderDesigner();
+      if (blocklyWorkspace && window.Blockly) {
+        setTimeout(() => window.Blockly.svgResize(blocklyWorkspace), 40);
+      }
+    };
+
+    renderDesigner();
+  })();
 
   document.getElementById('createBtn').addEventListener('click', createBot);
   refresh();

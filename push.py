@@ -3,7 +3,7 @@ import datetime
 import firebase_admin
 from firebase_admin import credentials, messaging
 from db import *
-from ext import load_data
+import ext
 
 BASE_URL = os.getenv("PUBLIC_BASE_URL", "https://clody.lol").rstrip("/")
 
@@ -28,7 +28,7 @@ def send_push(uid, title, body, isbench, bench_id, image=None):
     user = User.query.filter_by(id=uid).first()
     if user is None:
         return
-    data = load_data(user)
+    data = ext.load_data(user)
 
     if data.get("online"):
         return
@@ -67,7 +67,7 @@ def send_call(uid, bench, bench_id):
     user = User.query.filter_by(id=uid).first()
     if user is None:
         return
-    data = load_data(user)
+    data = ext.load_data(user)
 
     if data.get("online"):
         return

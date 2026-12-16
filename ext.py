@@ -56,13 +56,17 @@ def active_warns(data, now=None):
         now = time.time()
     return [w for w in (data.get("warns") or []) if is_warn_active(w, now)]
 
-def check_session(session, allow_unverified=False, header_authorization: str=None, allow_bots=True, allow_bans=False):
+def check_session(session, allow_unverified=False, header_authorization: str=None, allow_bots=True, allow_bans=False, only_bots=False):
     if header_authorization and allow_bots:
-        if len(header_authorization.split()) != 2:
+        parts = header_authorization.split()
+        if len(parts) != 2:
             return False
 
-        id = int(header_authorization.split()[0])
-        token = header_authorization.split()[1]
+        try:
+            id = int(parts[0])
+        except ValueError:
+            return False
+        token = parts[1]
 
         bot = Bot.query.filter_by(user=id).first()
         if bot is None:
@@ -71,6 +75,9 @@ def check_session(session, allow_unverified=False, header_authorization: str=Non
             return False
         else:
             return id
+
+    if only_bots:
+        return False
 
     if session.get("user") is None:
         return False

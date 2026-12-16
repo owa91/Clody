@@ -12,6 +12,7 @@ MAX_BOTS = 20
 def bot_summary(bot):
     user = User.query.filter_by(id=bot.user).first()
     data = load_data(user) if user else {}
+    bot_data = load_data(bot) if bot else {}
     return {
         "id": bot.id,
         "user": bot.user,
@@ -19,6 +20,7 @@ def bot_summary(bot):
         "display_name": user.display_name if user else None,
         "avatar": user.avatar if user else None,
         "description": data.get("description") or "",
+        "is_oauth": bool(bot_data.get("is_oauth", False)),
     }
 
 @app.route("/bots_panel")
@@ -61,7 +63,7 @@ def create_bot():
     db.session.commit()
 
     summary = bot_summary(bot)
-    summary["token"] = token  # shown once, on creation
+    summary["token"] = token
     return jsonify(summary), 200
 
 @app.route("/api/bot/edit", methods=["POST"])
@@ -73,8 +75,9 @@ def edit_bot():
     id = request.json.get("id")
     display_name = request.json.get("display_name")
     description = request.json.get("description")
+    oauth = request.json.get("oauth")
 
-    if id is None or display_name is None:
+    if id is None or display_name is None or oauth is None:
         return jsonify("Bad Request"), 400
 
     display_name = display_name.strip()
@@ -95,6 +98,10 @@ def edit_bot():
     data["description"] = (description or "").strip()[:300]
     user.display_name = display_name
     user.data = json.dumps(data)
+
+    data_b = load_data(bot)
+    data_b["is_oauth"] = bool(oauth)
+    bot.data = json.dumps(data_b)
 
     db.session.commit()
     return jsonify(bot_summary(bot)), 200
@@ -178,5 +185,4 @@ def get_bot():
         return jsonify("Forbidden"), 403
 
     summary = bot_summary(bot)
-    summary["token"] = bot.token
     return jsonify(summary), 200

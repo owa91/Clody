@@ -272,7 +272,7 @@ def kick_member():
 
 @app.route("/api/branch/leave", methods=["POST"])
 def leave_branch():
-    uid = check_session(session, allow_bots=False)
+    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
     if not uid:
         return jsonify("Not Authorized"), 400
 
