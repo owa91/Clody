@@ -12,6 +12,7 @@ possible_data = [
     "email",
     "picnics",
     "age_group",
+    "join_user_picnics"
 ]
 
 
@@ -275,5 +276,10 @@ def get_data():
         user = User.query.filter_by(id=uid).first()
         u_data = load_data(user) if user else {}
         return jsonify({"age_group": bool(u_data.get("is_adult") or u_data.get("adult"))}), 200
+    elif data == "join_user_picnics":
+        send_message(
+            uid,
+            f"Привет!\nСпешим сообщить, что бот **{bot_name}** решил узнать вашу возрастную группу. Пока сессия активна, вы можете убрать доступ у бота к вашему аккаунту в Настройках>Безопасность",
+        )
 
     return jsonify("Bad Request"), 400

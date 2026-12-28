@@ -229,12 +229,18 @@ def get_file_bench(filename, bench):
 
 @app.get("/cdn/picnics/<int:picnic>/<filename>")
 def get_file_picnic(filename, picnic):
-    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
-    if not uid:
-        return jsonify("Not Authorized"), 400
-
-    if Picnic.query.filter_by(id=picnic).first() is None:
+    picnic_row = Picnic.query.filter_by(id=picnic).first()
+    if picnic_row is None:
         return abort(404)
+
+    pdata = json.loads(picnic_row.data) if picnic_row.data else {}
+    if pdata.get("is_adult", False):
+        uid = check_session(session, header_authorization=request.headers.get("Authorization"))
+        if not uid:
+            return jsonify("Not Authorized"), 403
+        user = User.query.filter_by(id=uid).first()
+        if not user or not load_data(user).get("is_adult", False):
+            return abort(403)
 
     try:
         return safe_send(f"cdn/picnics/{picnic}", filename)
@@ -243,10 +249,6 @@ def get_file_picnic(filename, picnic):
 
 @app.get("/cdn/avatar/<filename>")
 def get_avatar(filename):
-    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
-    if not uid:
-        return jsonify("Not Authorized"), 400
-
     try:
         return safe_send("cdn/avatars", filename)
     except FileNotFoundError:

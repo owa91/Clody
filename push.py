@@ -37,23 +37,19 @@ def send_push(uid, title, body, isbench, bench_id, image=None):
     if len(body_text) > 300:
         body_text = body_text[:297] + "..."
 
+    avatar = _avatar_url(image) or ""
     message = messaging.Message(
-        notification=messaging.Notification(
-            title=str(title or "Clody"),
-            body=body_text,
-            image=_avatar_url(image),
-        ),
         topic=_topic_for_user(uid),
         data={
             "type": "message",
+            "title": str(title or "Clody"),
+            "body": body_text,
+            "avatar": avatar,
             "isbench": "1" if isbench else "0",
             "id": "" if bench_id is None else str(bench_id),
         },
         android=messaging.AndroidConfig(
             priority="high",
-            notification=messaging.AndroidNotification(
-                channel_id="clody_messages",
-            ),
         ),
     )
 

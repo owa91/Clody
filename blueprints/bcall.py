@@ -5,6 +5,8 @@ from flask_socketio import emit, join_room, leave_room
 from voice_token import make_token
 from ratelimit import limit_event
 import push
+import threading
+import time
 
 app = Blueprint("bcalls", "bcalls")
 
@@ -240,6 +242,7 @@ def join_call(data):
         calls[id]["members"].append(session["user"]["id"])
     if session["user"]["id"] in calls[id]["waiting"]:
         calls[id]["waiting"].remove(session["user"]["id"])
+        socketio.emit("call_resolved", {"id": id}, namespace="/", to=session["user"]["id"])
 
     emit("update", calls[id], namespace="/bcalls", to=id)
 
@@ -285,6 +288,7 @@ def reject_call(data):
         return
 
     calls[id]["waiting"].remove(session["user"]["id"])
+    socketio.emit("call_resolved", {"id": id}, namespace="/", to=session["user"]["id"])
 
     emit("update", calls[id], namespace="/bcalls",  to=id)
 

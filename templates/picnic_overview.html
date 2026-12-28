@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>{{ page_title }}</title>
+  <meta name="description" content="{{ meta_desc }}" />
+  <meta name="robots" content="{{ 'index, follow, max-image-preview:large' if allow_indexing else 'noindex, nofollow' }}" />
+  <link rel="canonical" href="{{ canonical_url }}" />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+
+  <!-- Open Graph / Social & Search Preview -->
+  <meta property="og:site_name" content="Clody" />
+  <meta property="og:type" content="{{ 'article' if focus_post else 'website' }}" />
+  <meta property="og:url" content="{{ canonical_url }}" />
+  <meta property="og:title" content="{{ page_title }}" />
+  <meta property="og:description" content="{{ meta_desc }}" />
+  <meta property="og:image" content="{{ focus_post_image or avatar_url }}" />
+  {% if focus_post_iso %}
+  <meta property="article:published_time" content="{{ focus_post_iso }}" />
+  {% endif %}
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="{{ 'summary_large_image' if focus_post_image else 'summary' }}" />
+  <meta name="twitter:title" content="{{ page_title }}" />
+  <meta name="twitter:description" content="{{ meta_desc }}" />
+  <meta name="twitter:image" content="{{ focus_post_image or avatar_url }}" />
+
+  <!-- Structured Data (Breadcrumb + Channel / NewsArticle) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "Clody",
+        "item": "https://clody.lol/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "picnics",
+        "item": "https://clody.lol/@/{{ picnic.link }}"
+      }
+    ]
+  }
+  </script>
+  {% if focus_post %}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "NewsArticle",
+    "headline": {{ focus_post_title | tojson }},
+    "datePublished": {{ focus_post_iso | tojson }},
+    "dateModified": {{ focus_post_iso | tojson }},
+    "inLanguage": {{ lang | tojson }},
+    "mainEntityOfPage": {{ canonical_url | tojson }},
+    "image": [{{ (focus_post_image or avatar_url) | tojson }}],
+    "author": {
+      "@type": "Organization",
+      "name": {{ name | tojson }},
+      "url": "https://clody.lol/@/{{ picnic.link }}"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "Clody",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://clody.lol/favicon.ico"
+      }
+    }
+  }
+  </script>
+  {% else %}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "name": {{ page_title | tojson }},
+    "description": {{ meta_desc | tojson }},
+    "inLanguage": {{ lang | tojson }},
+    "url": {{ canonical_url | tojson }},
+    "isPartOf": {
+      "@type": "WebSite",
+      "name": "Clody",
+      "url": "https://clody.lol/"
+    }
+  }
+  </script>
+  {% endif %}
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Nunito:wght@800;900&family=Onest:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg: #08080a;
+      --surface: #131319;
+      --surface-2: #1b1b24;
+      --surface-3: #242430;
+      --accent: #7c3aed;
+      --accent-soft: rgba(124, 58, 237, 0.18);
+      --accent-light: #c4a3f5;
+      --text: #ededef;
+      --muted: #8e909a;
+      --danger: #ff6b8a;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      border: none;
+      outline: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Onest', 'Inter', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(8, 8, 10, 0.82);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      padding: 12px 16px;
+    }
+
+    .topbar-inner {
+      max-width: 760px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 900;
+      font-size: 20px;
+    }
+
+    .brand-dot {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--accent);
+      display: grid;
+      place-items: center;
+      color: #fff;
+    }
+
+    .brand-dot svg { width: 17px; height: 17px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.16s ease, transform 0.12s ease;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #8b4ff5; }
+    .btn-soft { background: var(--surface-2); color: var(--text); }
+    .btn-soft:hover { background: var(--surface-3); }
+
+    .wrap {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 18px 16px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .hero-card {
+      background:
+        radial-gradient(ellipse 80% 90% at 10% 0%, rgba(124, 58, 237, 0.22), transparent 65%),
+        var(--surface);
+      border-radius: 22px;
+      padding: 22px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .picnic-avatar {
+      width: 76px;
+      height: 76px;
+      border-radius: 22px;
+      object-fit: cover;
+      background: var(--accent);
+      display: grid;
+      place-items: center;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 900;
+      font-size: 28px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .hero-meta {
+      flex: 1;
+      min-width: 200px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .hero-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hero-title {
+      margin: 0;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 900;
+      font-size: clamp(1.4rem, 3vw, 1.9rem);
+      line-height: 1.15;
+    }
+
+    .verified-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-light);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .hero-sub {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .hero-desc {
+      margin: 4px 0 0;
+      font-size: 14.5px;
+      color: #d6d7de;
+      line-height: 1.5;
+    }
+
+    .posts-feed {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .post-card {
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: background 0.2s ease;
+    }
+
+    .post-card.is-focused {
+      background: linear-gradient(135deg, rgba(124, 58, 237, 0.16), var(--surface) 55%);
+    }
+
+    .post-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .post-author-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .post-mini-av {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: var(--accent);
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .post-views {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .post-text {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.6;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .post-media {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .post-media img,
+    .post-media video {
+      width: 100%;
+      max-height: 520px;
+      object-fit: cover;
+      border-radius: 14px;
+      background: var(--surface-2);
+    }
+
+    .post-media audio {
+      width: 100%;
+    }
+
+    .post-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .post-link {
+      color: var(--accent-light);
+      font-weight: 600;
+    }
+
+    .post-link:hover {
+      text-decoration: underline;
+    }
+
+    .adult-gate,
+    .empty-box {
+      background: var(--surface);
+      border-radius: 22px;
+      padding: 40px 24px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .adult-pill {
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(255, 107, 138, 0.16);
+      color: var(--danger);
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .load-more-wrap {
+      display: flex;
+      justify-content: center;
+      padding-top: 6px;
+    }
+
+    .site-note {
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+      padding-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="/" class="brand">
+        <span class="brand-dot" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M4 12c0-4.418 3.582-8 8-8s8 3.582 8 8-3.582 8-8 8c-1.05 0-2.052-.202-2.97-.57L4 20l1.204-4.51A7.96 7.96 0 0 1 4 12Z"/>
+          </svg>
+        </span>
+        <span>Clody</span>
+      </a>
+      <a href="/app/picnics/{{ picnic.id }}" class="btn btn-primary">Открыть в Clody</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero-card">
+      {% if picnic.avatar %}
+      <img class="picnic-avatar" src="/cdn/avatar/{{ picnic.avatar }}" alt="{{ name }}" />
+      {% else %}
+      <div class="picnic-avatar">{{ name[:2] | upper }}</div>
+      {% endif %}
+
+      <div class="hero-meta">
+        <div class="hero-title-row">
+          <h1 class="hero-title">{{ name }}</h1>
+          {% if is_original %}
+          <span class="verified-badge">Оригинальный пикник</span>
+          {% endif %}
+        </div>
+        <div class="hero-sub">
+          <span>@{{ picnic.link }}</span>
+          <span>·</span>
+          <span>Участников: {{ members_count }}</span>
+        </div>
+        {% if description %}
+        <p class="hero-desc">{{ description }}</p>
+        {% endif %}
+      </div>
+    </section>
+
+    {% if is_adult %}
+    <section class="adult-gate">
+      <span class="adult-pill">18+</span>
+      <h2 style="margin:0;font-size:19px;">Пикник для взрослых</h2>
+      <p style="margin:0;color:var(--muted);max-width:42ch;font-size:14px;">
+        Чтобы просматривать публикации этого пикника, войдите в Clody и подтвердите возрастную группу «Взрослые»
+      </p>
+      <a href="/app/picnics/{{ picnic.id }}" class="btn btn-primary">Открыть в Clody</a>
+    </section>
+    {% else %}
+    <section class="posts-feed" id="posts-feed" aria-label="Публикации пикника">
+      {% if initial_posts %}
+        {% for post in initial_posts %}
+        <article class="post-card {{ 'is-focused' if focus_post and focus_post.id == post.id else '' }}" data-post-id="{{ post.id }}">
+          <div class="post-head">
+            <div class="post-author-row">
+              {% if picnic.avatar %}
+              <img class="post-mini-av" src="/cdn/avatar/{{ picnic.avatar }}" alt="" />
+              {% else %}
+              <span class="post-mini-av">{{ name[:2] | upper }}</span>
+              {% endif %}
+              <span>{{ name }}</span>
+            </div>
+            <time datetime="{{ post.created_iso }}" data-ts="{{ post.created_at }}"></time>
+          </div>
+          {% if post.content %}
+          <p class="post-text">{{ post.content }}</p>
+          {% endif %}
+          {% if post.image %}
+          <div class="post-media">
+            <img src="{{ post.image }}" alt="{{ name }}" loading="lazy" />
+          </div>
+          {% endif %}
+          <div class="post-foot">
+            <a class="post-link" href="/@/{{ picnic.link }}?post={{ post.id }}">Ссылка на пост</a>
+          </div>
+        </article>
+        {% endfor %}
+      {% else %}
+      <div class="empty-box">
+        <p style="margin:0;color:var(--muted);">В этом пикнике пока нет публикаций</p>
+      </div>
+      {% endif %}
+    </section>
+
+    <div class="load-more-wrap" id="load-more-wrap" style="display:none;">
+      <button type="button" class="btn btn-soft" id="load-more-btn">Загрузить ещё</button>
+    </div>
+    {% endif %}
+
+    <footer class="site-note">
+      Пикник на <a href="/" style="color:var(--accent-light);font-weight:700;">Clody</a> — платформе для сообществ
+    </footer>
+  </main>
+
+  {% if not is_adult %}
+  <script>
+    (function () {
+      const PICNIC_ID = {{ picnic.id | tojson }};
+      const PICNIC_NAME = {{ name | tojson }};
+      const PICNIC_LINK = {{ picnic.link | tojson }};
+      const PICNIC_AVATAR = {{ picnic.avatar | tojson }};
+      const FOCUS_POST_ID = {{ (focus_post.id if focus_post else None) | tojson }};
+
+      const feedEl = document.getElementById('posts-feed');
+      const moreWrap = document.getElementById('load-more-wrap');
+      const moreBtn = document.getElementById('load-more-btn');
+
+      let loadedPosts = [];
+      let oldestId = null;
+      let hasMore = false;
+      let busy = false;
+
+      function fmtDate(ts) {
+        if (!ts) return '';
+        try {
+          return new Intl.DateTimeFormat(document.documentElement.lang || 'ru', {
+            day: '2-digit',
+            month: 'short',
+            hour: '2-digit',
+            minute: '2-digit',
+          }).format(new Date(ts * 1000));
+        } catch {
+          return '';
+        }
+      }
+
+      function mediaKind(file) {
+        const low = String(file || '').toLowerCase().split('?')[0];
+        if (/\.(png|jpe?g|webp|gif|avif)$/.test(low)) return 'image';
+        if (/\.(mp4|webm|mov|m4v)$/.test(low)) return 'video';
+        if (/\.(mp3|ogg|wav|m4a|opus)$/.test(low)) return 'audio';
+        return 'file';
+      }
+
+      function mediaUrl(file) {
+        if (/^https?:\/\//i.test(file)) return file;
+        return `/cdn/picnics/${PICNIC_ID}/${encodeURIComponent(file)}`;
+      }
+
+      function createPostCard(m) {
+        const art = document.createElement('article');
+        art.className = 'post-card' + (FOCUS_POST_ID && m.id === FOCUS_POST_ID ? ' is-focused' : '');
+        art.dataset.postId = String(m.id);
+
+        const head = document.createElement('div');
+        head.className = 'post-head';
+
+        const author = document.createElement('div');
+        author.className = 'post-author-row';
+        if (PICNIC_AVATAR) {
+          const av = document.createElement('img');
+          av.className = 'post-mini-av';
+          av.src = `/cdn/avatar/${PICNIC_AVATAR}`;
+          av.alt = '';
+          author.appendChild(av);
+        } else {
+          const av = document.createElement('span');
+          av.className = 'post-mini-av';
+          av.textContent = PICNIC_NAME.slice(0, 2).toUpperCase();
+          author.appendChild(av);
+        }
+        const nm = document.createElement('span');
+        nm.textContent = PICNIC_NAME;
+        author.appendChild(nm);
+
+        const timeEl = document.createElement('time');
+        timeEl.textContent = fmtDate(m.created_at);
+
+        head.appendChild(author);
+        head.appendChild(timeEl);
+        art.appendChild(head);
+
+        if (typeof m.content === 'string' && m.content.trim()) {
+          const p = document.createElement('p');
+          p.className = 'post-text';
+          p.textContent = m.content;
+          art.appendChild(p);
+        }
+
+        if (Array.isArray(m.cdn) && m.cdn.length) {
+          const box = document.createElement('div');
+          box.className = 'post-media';
+          for (const file of m.cdn) {
+            const k = mediaKind(file);
+            const src = mediaUrl(file);
+            if (k === 'image') {
+              const img = document.createElement('img');
+              img.src = src;
+              img.alt = PICNIC_NAME;
+              img.loading = 'lazy';
+              box.appendChild(img);
+            } else if (k === 'video') {
+              const vid = document.createElement('video');
+              vid.src = src;
+              vid.controls = true;
+              vid.playsInline = true;
+              box.appendChild(vid);
+            } else if (k === 'audio') {
+              const aud = document.createElement('audio');
+              aud.src = src;
+              aud.controls = true;
+              box.appendChild(aud);
+            }
+          }
+          if (box.childNodes.length) art.appendChild(box);
+        }
+
+        const foot = document.createElement('div');
+        foot.className = 'post-foot';
+        const views = document.createElement('span');
+        views.className = 'post-views';
+        views.textContent = `Просмотров: ${m.views ?? 0}`;
+        const link = document.createElement('a');
+        link.className = 'post-link';
+        link.href = `/@/${PICNIC_LINK}?post=${m.id}`;
+        link.textContent = 'Ссылка на пост';
+        foot.appendChild(views);
+        foot.appendChild(link);
+        art.appendChild(foot);
+
+        return art;
+      }
+
+      async function loadPage(beforeId) {
+        if (busy) return;
+        busy = true;
+        if (moreBtn) moreBtn.disabled = true;
+        try {
+          const res = await fetch('/api/pm/list', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ picnic: PICNIC_ID, before_id: beforeId, limit: 20 }),
+          });
+          if (!res.ok) return;
+          const data = await res.json();
+          const msgs = Array.isArray(data.messages) ? data.messages.slice().reverse() : [];
+          hasMore = Boolean(data.has_more);
+
+          if (beforeId == null) {
+            loadedPosts = msgs;
+            feedEl.innerHTML = '';
+            if (!msgs.length) {
+              feedEl.innerHTML = '<div class="empty-box"><p style="margin:0;color:var(--muted);">В этом пикнике пока нет публикаций</p></div>';
+            } else {
+              for (const m of msgs) feedEl.appendChild(createPostCard(m));
+            }
+          } else {
+            for (const m of msgs) {
+              loadedPosts.push(m);
+              feedEl.appendChild(createPostCard(m));
+            }
+          }
+
+          if (loadedPosts.length) {
+            oldestId = loadedPosts[loadedPosts.length - 1].id;
+          }
+          if (moreWrap) moreWrap.style.display = hasMore ? 'flex' : 'none';
+
+          if (beforeId == null && FOCUS_POST_ID) {
+            const target = feedEl.querySelector(`[data-post-id="${FOCUS_POST_ID}"]`);
+            if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        } catch {
+          // keep SSR fallback visible
+        } finally {
+          busy = false;
+          if (moreBtn) moreBtn.disabled = false;
+        }
+      }
+
+      moreBtn?.addEventListener('click', () => loadPage(oldestId));
+      loadPage(null);
+    })();
+  </script>
+  {% endif %}
+</body>
+</html>

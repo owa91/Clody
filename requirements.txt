@@ -16,3 +16,5 @@ numpy
 didit-sdk
 firebase-admin
 pillow
+flask-sitemap
+deep-translator

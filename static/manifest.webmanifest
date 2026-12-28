@@ -1,0 +1,23 @@
+{
+  "name": "Clody",
+  "short_name": "Clody",
+  "start_url": "/app/",
+  "scope": "/app/",
+  "display": "standalone",
+  "background_color": "#0b0b0f",
+  "theme_color": "#7c4dff",
+  "icons": [
+    {
+      "src": "/app/icons/icon-web-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/app/icons/icon-web-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

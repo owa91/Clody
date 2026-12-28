@@ -6,7 +6,7 @@ import db
 import ext
 import ratelimit
 from ext import socketio
-from blueprints import static, login, friends, branches, bmessages, cdn, settings, bcall, adminpanel, picnics, pmessages, comments, gifs, reactions, bots, keys, recovery, polls, conf, support, feed, verification, emoji, oauth, interactions
+from blueprints import static, login, friends, branches, bmessages, cdn, settings, bcall, adminpanel, picnics, pmessages, comments, gifs, reactions, bots, keys, recovery, polls, conf, support, feed, verification, emoji, oauth, interactions, analytics
 from dotenv import load_dotenv
 import os
 import sys
@@ -69,11 +69,15 @@ app.register_blueprint(verification.app)
 app.register_blueprint(emoji.app)
 app.register_blueprint(oauth.app)
 app.register_blueprint(interactions.app)
+app.register_blueprint(analytics.app)
 
 (
     ratelimit.HttpLimits(default_per_minute=400, default_burst=60)
     .exempt("/socket.io")
     .route("/api/login", 10, burst=5)
+    .route("/api/quick-login/create", 15, burst=5)
+    .route("/api/quick-login/approve", 10, burst=5)
+    .route("/api/quick-login/verify", 15, burst=6)
     .route("/api/register", 5, burst=3)
     .route("/api/auth/params", 30, burst=10)
     .route("/api/recovery/start", 5, burst=3)
@@ -119,6 +123,6 @@ def add_header(response):
 
 @app.route("/favicon.ico")
 def get_favicon():
-    return send_file("/static/favicon.ico")
+    return send_file("favicon.ico")
 
 socketio.run(app, debug=DEBUG, host="0.0.0.0", port=20001)

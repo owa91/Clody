@@ -1,10 +1,8 @@
 import time
 import re
-
 from flask_sqlalchemy.model import Model
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask import Blueprint, request, session, jsonify
-
 from db import Rewind
 from ext import *
 from db import *

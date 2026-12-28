@@ -98,8 +98,6 @@ def create_reaction():
 
     if message is None:
         return jsonify("Not Found"), 404
-    elif viewer not in members:
-        return jsonify("You need to be a member"), 403
 
     existing = Reaction.query.filter_by(
         message=id, ispicnic=ispicnic, emoji=char, author=viewer
@@ -112,6 +110,13 @@ def create_reaction():
 
     reaction = Reaction(message=id, ispicnic=ispicnic, emoji=char, author=viewer)
     db.session.add(reaction)
+    if ispicnic:
+        try:
+            from blueprints.analytics import POSITIVE_REACTIONS, NEGATIVE_REACTIONS, record_post_event
+            delta = -1 if char in NEGATIVE_REACTIONS else (1 if char in POSITIVE_REACTIONS else 1)
+            record_post_event(message, "like", like_delta=delta, commit=False)
+        except Exception:
+            pass
     db.session.commit()
 
     payload = reaction_summary(reaction)

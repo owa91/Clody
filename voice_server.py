@@ -27,6 +27,7 @@ rooms = {}
 conf_states = {}
 conf_ss_keys = {}
 _default_ip_cache = None
+_host_ip_cache = {}
 
 
 def _detect_primary_ip():
@@ -51,10 +52,13 @@ def _resolve_candidate_ip(request_host=None):
         host = request_host.split(":", 1)[0].strip()
         if host in ("localhost", "127.0.0.1"):
             return "127.0.0.1"
+        if host in _host_ip_cache:
+            return _host_ip_cache[host]
         if host:
             try:
                 ip = socket.gethostbyname(host)
                 if ipaddress.ip_address(ip).version == 4:
+                    _host_ip_cache[host] = ip
                     return ip
             except Exception:
                 pass
@@ -159,28 +163,34 @@ class UdpMux:
 
     def sendto(self, data, addr):
         if self.transport is not None:
-            self.transport.sendto(data, addr)
+            try:
+                self.transport.sendto(data, addr)
+            except Exception:
+                pass
 
     def datagram_received(self, data, addr):
         # Always inspect STUN Binding packets by USERNAME ufrag first so port
         # reuse or reconnects from the same NAT addr never route to a stale peer.
-        if data and data[0] in (0, 1):
-            try:
-                msg = stun.parse_message(data)
-                username = msg.attributes.get("USERNAME")
-                if username:
-                    local_ufrag = username.split(":", 1)[0]
-                    protocol = self.ufrag_map.get(local_ufrag)
-                    if protocol is not None:
-                        self.addr_map[addr] = protocol
-                        protocol.datagram_received(data, addr)
-                        return
-            except ValueError:
-                pass
+        try:
+            if data and data[0] in (0, 1):
+                try:
+                    msg = stun.parse_message(data)
+                    username = msg.attributes.get("USERNAME")
+                    if username:
+                        local_ufrag = username.split(":", 1)[0]
+                        protocol = self.ufrag_map.get(local_ufrag)
+                        if protocol is not None:
+                            self.addr_map[addr] = protocol
+                            protocol.datagram_received(data, addr)
+                            return
+                except ValueError:
+                    pass
 
-        protocol = self.addr_map.get(addr)
-        if protocol is not None:
-            protocol.datagram_received(data, addr)
+            protocol = self.addr_map.get(addr)
+            if protocol is not None:
+                protocol.datagram_received(data, addr)
+        except Exception as exc:
+            print(f"[voice] udp_mux datagram error from {addr}: {exc}", flush=True)
 
 
 udp_mux = UdpMux(VOICE_PORT)
@@ -258,10 +268,12 @@ async def _subscribe_peer_to_track(target_peer, source_peer, track):
     return True
 
 
-async def _unsubscribe_peer_from(target_peer, author_id, kind):
+async def _unsubscribe_peer_from(target_peer, author_id, kind, expected_track=None):
     if target_peer.closed:
         return False
     key = (author_id, kind)
+    if expected_track is not None and target_peer.desired.get(key) is not expected_track:
+        return False
     had_desired = target_peer.desired.pop(key, None) is not None
     t = target_peer.subscriptions.pop(key, None)
     if t is not None:
@@ -281,13 +293,13 @@ async def _unsubscribe_peer_from(target_peer, author_id, kind):
 
 
 async def _remove_published_track(source_peer, kind):
-    source_peer.published.pop(kind, None)
+    track = source_peer.published.pop(kind, None)
     room = rooms.get(source_peer.call_id)
     if not room:
         return
     for other in list(room):
         if other is not source_peer:
-            removed = await _unsubscribe_peer_from(other, source_peer.user_id, kind)
+            removed = await _unsubscribe_peer_from(other, source_peer.user_id, kind, expected_track=track)
             if removed:
                 asyncio.create_task(_renegotiate(other))
 
@@ -306,9 +318,9 @@ async def _cleanup_peer(peer):
         remaining = []
 
     for kind in list(peer.published.keys()):
-        peer.published.pop(kind, None)
+        track = peer.published.pop(kind, None)
         for other in remaining:
-            removed = await _unsubscribe_peer_from(other, peer.user_id, kind)
+            removed = await _unsubscribe_peer_from(other, peer.user_id, kind, expected_track=track)
             if removed:
                 asyncio.create_task(_renegotiate(other))
 
@@ -317,7 +329,7 @@ async def _cleanup_peer(peer):
     peer.drain_tasks.clear()
 
     try:
-        await peer.pc.close()
+        await asyncio.wait_for(peer.pc.close(), timeout=5.0)
     except Exception:
         pass
 
@@ -409,7 +421,7 @@ async def ping_handler(request):
 
 async def ws_handler(request):
     global _current_candidate_ip
-    ws = web.WebSocketResponse()
+    ws = web.WebSocketResponse(heartbeat=25.0)
     await ws.prepare(request)
     req_host = request.headers.get("X-Forwarded-Host") or request.host
     candidate_ip = _resolve_candidate_ip(req_host)
@@ -442,6 +454,16 @@ async def ws_handler(request):
 
                 pc = RTCPeerConnection()
                 peer = Peer(user_id, call_id, ws, pc)
+                room = rooms.setdefault(call_id, set())
+
+                # Evict any stale/zombie peer for the same user_id in this call
+                for stale in [p for p in list(room) if p.user_id == user_id]:
+                    await _cleanup_peer(stale)
+                    try:
+                        if not stale.ws.closed:
+                            await stale.ws.close()
+                    except Exception:
+                        pass
                 room = rooms.setdefault(call_id, set())
 
                 @pc.on("track")
@@ -512,61 +534,68 @@ async def ws_handler(request):
             if mtype == "offer":
                 sdp = data.get("sdp")
                 sdp_type = data.get("sdp_type", "offer")
-                if not sdp:
+                if not sdp or peer.closed:
                     continue
-                _current_candidate_ip = candidate_ip
-                await peer.pc.setRemoteDescription(RTCSessionDescription(sdp=sdp, type=sdp_type))
+                try:
+                    _current_candidate_ip = candidate_ip
+                    await peer.pc.setRemoteDescription(RTCSessionDescription(sdp=sdp, type=sdp_type))
 
-                used_transceivers = set(peer.subscriptions.values())
-                for key, track in list(peer.desired.items()):
-                    if key in peer.subscriptions:
-                        continue
-                    _, kind = key
-                    free_t = next(
-                        (
-                            t
-                            for t in peer.pc.getTransceivers()
-                            if t.kind == kind
-                            and t not in used_transceivers
-                            and getattr(t, "_offerDirection", None) in ("sendonly", "sendrecv")
-                            and not (
-                                getattr(t.sender, "_RTCRtpSender__rtp_task", None) is not None
-                                and getattr(t.sender, "_RTCRtpSender__rtp_task", None).done()
-                            )
-                        ),
-                        None,
-                    )
-                    if free_t is not None:
-                        relayed = relay.subscribe(track, buffered=(kind == "audio"))
-                        free_t.sender.replaceTrack(relayed)
-                        free_t.direction = "sendonly"
-                        peer.subscriptions[key] = free_t
-                        used_transceivers.add(free_t)
+                    used_transceivers = set(peer.subscriptions.values())
+                    for key, track in list(peer.desired.items()):
+                        if key in peer.subscriptions:
+                            continue
+                        _, kind = key
+                        free_t = next(
+                            (
+                                t
+                                for t in peer.pc.getTransceivers()
+                                if t.kind == kind
+                                and t not in used_transceivers
+                                and getattr(t, "_offerDirection", None) in ("sendonly", "sendrecv")
+                                and not (
+                                    getattr(t.sender, "_RTCRtpSender__rtp_task", None) is not None
+                                    and getattr(t.sender, "_RTCRtpSender__rtp_task", None).done()
+                                )
+                            ),
+                            None,
+                        )
+                        if free_t is not None:
+                            relayed = relay.subscribe(track, buffered=(kind == "audio"))
+                            free_t.sender.replaceTrack(relayed)
+                            free_t.direction = "sendonly"
+                            peer.subscriptions[key] = free_t
+                            used_transceivers.add(free_t)
 
-                answer = await peer.pc.createAnswer()
-                _current_candidate_ip = candidate_ip
-                await peer.pc.setLocalDescription(answer)
+                    answer = await peer.pc.createAnswer()
+                    _current_candidate_ip = candidate_ip
+                    await peer.pc.setLocalDescription(answer)
 
-                mid_map = {
-                    t.mid: {"author": author_id, "kind": kind}
-                    for (author_id, kind), t in peer.subscriptions.items()
-                    if t.mid is not None
-                }
-                await peer.send({
-                    "type": "answer",
-                    "sdp": peer.pc.localDescription.sdp,
-                    "sdp_type": peer.pc.localDescription.type,
-                    "mid_map": mid_map,
-                })
-                await peer.send({"type": "mid_map", "map": mid_map})
+                    mid_map = {
+                        t.mid: {"author": author_id, "kind": kind}
+                        for (author_id, kind), t in peer.subscriptions.items()
+                        if t.mid is not None
+                    }
+                    await peer.send({
+                        "type": "answer",
+                        "sdp": peer.pc.localDescription.sdp,
+                        "sdp_type": peer.pc.localDescription.type,
+                        "mid_map": mid_map,
+                    })
+                    await peer.send({"type": "mid_map", "map": mid_map})
+                except Exception as exc:
+                    print(f"[voice] offer error user={peer.user_id} call={peer.call_id}: {exc}", flush=True)
+                    await peer.send({"type": "error", "cause": "offer_failed"})
 
             elif mtype == "answer":
                 sdp = data.get("sdp")
                 sdp_type = data.get("sdp_type", "answer")
-                if not sdp:
+                if not sdp or peer.closed:
                     continue
                 if peer.pc.signalingState == "have-local-offer":
-                    await peer.pc.setRemoteDescription(RTCSessionDescription(sdp=sdp, type=sdp_type))
+                    try:
+                        await peer.pc.setRemoteDescription(RTCSessionDescription(sdp=sdp, type=sdp_type))
+                    except Exception as exc:
+                        print(f"[voice] answer error user={peer.user_id} call={peer.call_id}: {exc}", flush=True)
 
             elif mtype == "ice":
                 cand = data.get("candidate")
@@ -602,7 +631,46 @@ async def ws_handler(request):
     return ws
 
 
+def install_dtls_fix():
+    """
+    OpenSSL 3.5+ enables post-quantum key exchange (X25519MLKEM768) by default,
+    inflating DTLS ClientHello past 1500 bytes. aiortc's RTCDtlsTransport reads
+    from the memory BIO in 1500-byte chunks, slicing a single DTLS record across
+    two UDP packets so browsers drop it and DTLS never reaches 'connected'.
+    Restrict curves to standard WebRTC groups and drain larger BIO chunks.
+    """
+    from OpenSSL import SSL
+    from OpenSSL._util import lib as openssl_lib
+    from aiortc import rtcdtlstransport
+
+    orig_create_ctx = rtcdtlstransport.RTCCertificate._create_ssl_context
+
+    def patched_create_ctx(self, srtp_profiles):
+        ctx = orig_create_ctx(self, srtp_profiles)
+        if hasattr(openssl_lib, "SSL_CTX_set1_curves_list"):
+            try:
+                openssl_lib.SSL_CTX_set1_curves_list(ctx._context, b"X25519:P-256:P-384")
+            except Exception:
+                pass
+        return ctx
+
+    rtcdtlstransport.RTCCertificate._create_ssl_context = patched_create_ctx
+
+    async def patched_write_ssl(self):
+        try:
+            data = self._ssl.bio_read(65536)
+        except SSL.Error:
+            data = b""
+        if data:
+            await self.transport._send(data)
+            self._RTCDtlsTransport__tx_bytes += len(data)
+            self._RTCDtlsTransport__tx_packets += 1
+
+    rtcdtlstransport.RTCDtlsTransport._write_ssl = patched_write_ssl
+
+
 async def on_startup(_app):
+    install_dtls_fix()
     install_udp_mux()
     await udp_mux.start()
 

@@ -1,0 +1,129 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="x-apple-disable-message-reformatting" />
+<meta name="color-scheme" content="light" />
+<meta name="supported-color-schemes" content="light" />
+<title>{{ title | default('Notification — Clody') }}</title>
+<!--[if mso]><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml><![endif]-->
+<style type="text/css">
+  body, table, td, a { -webkit-text-size-adjust:100%; -ms-text-size-adjust:100%; }
+  table, td { mso-table-lspace:0pt; mso-table-rspace:0pt; }
+  img { -ms-interpolation-mode:bicubic; border:0; outline:none; text-decoration:none; }
+  body { margin:0 !important; padding:0 !important; width:100% !important; background-color:#f2f2f6 !important; }
+  a { color:#7c3aed; }
+  @media only screen and (max-width:620px) {
+    .sheet { width:100% !important; }
+    .px { padding-left:24px !important; padding-right:24px !important; }
+    .h1 { font-size:21px !important; }
+  }
+</style>
+</head>
+<body style="margin:0; padding:0; background-color:#f2f2f6;">
+
+<div style="display:none; font-size:1px; color:#f2f2f6; line-height:1px; max-height:0; max-width:0; opacity:0; overflow:hidden;">
+  {{ preview | default(title | default('You have a new notification from Clody.')) }}
+  &#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;
+</div>
+
+<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color:#f2f2f6;">
+<tr>
+<td align="center" style="padding:32px 12px 40px 12px;">
+
+  <table role="presentation" class="sheet" border="0" cellpadding="0" cellspacing="0" width="580" style="width:580px; max-width:580px;">
+
+    <!-- Clody Brand Header -->
+    <tr>
+      <td align="center" style="padding:0 0 22px 0;">
+        <table role="presentation" border="0" cellpadding="0" cellspacing="0">
+          <tr>
+            <td width="38" height="38" valign="middle" style="width:38px; height:38px; line-height:0;">
+              <img src="https://clody.lol/app/favicon.ico" width="38" height="38" alt="Clody"
+                   style="display:block; width:38px; height:38px; border:0; outline:none; border-radius:11px;" />
+            </td>
+            <td style="width:11px;">&nbsp;</td>
+            <td valign="middle" style="font-family:'Inter',Helvetica,Arial,sans-serif; font-size:20px;
+                       font-weight:700; color:#111116; letter-spacing:-0.2px;">Clody</td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+
+    <!-- White Paper Sheet -->
+    <tr>
+      <td bgcolor="#ffffff" style="background-color:#ffffff; border-radius:22px; box-shadow:0 8px 30px rgba(17, 17, 22, 0.06);">
+        <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+
+          <tr>
+            <td class="px" style="padding:36px 42px 0 42px; font-family:'Inter',Helvetica,Arial,sans-serif;">
+              <div class="h1" style="font-size:24px; font-weight:700; color:#111116; line-height:1.3; letter-spacing:-0.3px;">
+                {{ title | default('Notification from Clody') }}
+              </div>
+
+              {% if username %}
+              <div style="height:18px; line-height:18px;">&nbsp;</div>
+              <div style="font-size:15px; line-height:1.7; color:#2b2c34; font-weight:600;">
+                Hello, {{ username }},
+              </div>
+              {% endif %}
+
+              <div style="height:12px; line-height:12px;">&nbsp;</div>
+              <div style="font-size:15px; line-height:1.7; color:#454754; white-space:pre-line;">{{ message }}</div>
+            </td>
+          </tr>
+
+          {% if button_text and button_url %}
+          <tr>
+            <td class="px" style="padding:26px 42px 0 42px;">
+              <table role="presentation" border="0" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td align="center" bgcolor="#7c3aed" style="background-color:#7c3aed; border-radius:999px;">
+                    <a href="{{ button_url }}" target="_blank"
+                       style="display:inline-block; padding:12px 26px; font-family:'Inter',Helvetica,Arial,sans-serif;
+                              font-size:14.5px; font-weight:700; color:#ffffff; text-decoration:none;">
+                      {{ button_text }}
+                    </a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          {% endif %}
+
+          <tr>
+            <td class="px" style="padding:28px 42px 36px 42px; font-family:'Inter',Helvetica,Arial,sans-serif;">
+              <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+                <tr>
+                  <td bgcolor="#f6f5fa" style="background-color:#f6f5fa; border-radius:14px; padding:14px 18px;
+                                               font-size:13.5px; line-height:1.6; color:#5e606e;">
+                    Best regards,<br />
+                    <strong style="color:#111116;">{{ signoff | default('Clody Team') }}</strong>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+
+    <!-- Footer -->
+    <tr>
+      <td align="center" style="padding:20px 16px 0 16px; font-family:'Inter',Helvetica,Arial,sans-serif;
+                                font-size:12px; line-height:1.6; color:#8e909a;">
+        You received this notification from Clody ·
+        <a href="https://clody.lol" style="color:#7c3aed; text-decoration:none;">clody.lol</a>
+      </td>
+    </tr>
+
+  </table>
+
+</td>
+</tr>
+</table>
+
+</body>
+</html>

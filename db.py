@@ -189,38 +189,6 @@ def migrate_columns():
 
     db.session.commit()
 
-def rewind_2026():
-    for user in User.query.all():
-        try:
-            data = json.loads(user.data) if user.data else {}
-        except ValueError:
-            data = {}
-        if data.get("rewind_2026") is not None or user.isbot:
-            continue
-        if Rewind.query.filter_by(uid=user.id, year=2026).first() is not None:
-            continue
-
-        rewind = {
-            "messages": BMessage.query.filter_by(author=user.id).count(),
-            "posts": PMessage.query.filter_by(author=user.id).count(),
-            "picnics": {},
-            "reactions": Reaction.query.filter_by(author=user.id).count(),
-            "comments": Comment.query.filter_by(author=user.id).count(),
-        }
-
-        for picnic in Picnic.query.filter_by(owner=user.id).all():
-            rewind["picnics"][str(picnic.id)] = {
-                "name": picnic.name,
-                "avatar": picnic.avatar,
-                "new_members": len(picnic.members or []),
-                "posts": PMessage.query.filter_by(picnic=picnic.id).count(),
-            }
-
-        r = Rewind(uid=user.id, year=2026, data=json.dumps(rewind), read=False)
-        db.session.add(r)
-        db.session.commit()
-
-
 
 def init_app(app):
     db.init_app(app)
@@ -228,5 +196,4 @@ def init_app(app):
         db.create_all()
         migrate_columns()
         reset_online_status()
-        rewind_2026()
 

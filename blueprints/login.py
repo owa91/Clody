@@ -1,5 +1,6 @@
 from flask import Blueprint, request, session, jsonify, render_template
 from werkzeug.security import generate_password_hash, check_password_hash
+from threading import Lock
 from db import *
 from ext import *
 from flask_socketio import emit, join_room
@@ -11,6 +12,7 @@ import requests
 import random
 import re
 from ua_parser import user_agent_parser
+import secrets
 
 load_dotenv()
 
@@ -242,28 +244,31 @@ def login():
 
     del logins[username]
 
+    _establish_session(user)
+    return jsonify("Success"), 200
+
+
+def _establish_session(user, quick=False):
     data = load_data(user)
 
     dev_name = describe_device(request.headers.get("User-Agent"))
-    not_new_device = False
+    known_device = False
     id_d = None
     for id, device in (data.get("devices") or {}).items():
-        if isinstance(device, dict) and device.get("name") == dev_name and device.get("ip") == request.remote_addr:
-            not_new_device = True
+        if not quick and isinstance(device, dict) and device.get("name") == dev_name and device.get("ip") == request.remote_addr:
+            known_device = True
             id_d = id
             break
 
-    if not not_new_device:
+    if not known_device:
         id_d = set_device(data, dev_name, request.remote_addr)
         user.data = json.dumps(data)
         db.session.commit()
 
-        send_email(data.get("email"), "Обнаружены подозрительные действия", "danger_actions.html", username=username, actions=f"Вход с нового устройства: {request.remote_addr}")
+        send_email(data.get("email"), "Обнаружены подозрительные действия", "danger_actions.html", username=user.username, actions=f"Вход с нового устройства: {request.remote_addr}")
 
     session.permanent = True
     session["user"] = {"id": user.id, "login_at": time.time(), "device_id": id_d}
-
-    return jsonify("Success"), 200
 
 @app.route("/api/register", methods=["POST"])
 def register():
@@ -429,3 +434,77 @@ def api_request():
         return jsonify("Not Authorized"), 400
 
     return jsonify("Success"), 200
+
+_QUICK_TTL = 120
+_quick_rooms = {}
+_quick_lock = Lock()
+
+@app.route("/api/quick-login/<action>", methods=["POST"])
+def quick_login(action):
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return jsonify("Bad Request"), 400
+    code, token, pin = (body.get(k, "") for k in ("code", "token", "pin"))
+    if not all(isinstance(v, str) and v.isascii() for v in (code, token, pin)):
+        return jsonify("Bad Request"), 400
+    code = code.upper()
+    if action == "approve" and not check_session(session, allow_bots=False):
+        return jsonify("Login"), 401
+    if action in ("create", "verify") and check_session(session, allow_bots=False):
+        return jsonify("You are already logined"), 409
+
+    with _quick_lock:
+        now = time.monotonic()
+        while _quick_rooms:
+            first = next(iter(_quick_rooms))
+            if _quick_rooms[first]["expires"] > now:
+                break
+            del _quick_rooms[first]
+
+        if action == "create":
+            if len(_quick_rooms) >= 4096:
+                return jsonify("Try again"), 429
+            code = secrets.token_hex(5).upper()
+            while code in _quick_rooms:
+                code = secrets.token_hex(5).upper()
+            receiver = secrets.token_urlsafe(32)
+            _quick_rooms[code] = dict(receiver=receiver, expires=now + _QUICK_TTL,
+                                      sender=None, attempts=0)
+            return jsonify(code=code, token=receiver, ttl=_QUICK_TTL)
+
+        room = _quick_rooms.get(code)
+        if action == "approve":
+            if not room or room["sender"]:
+                return jsonify("Not Found"), 400
+            room.update(sender=secrets.token_urlsafe(32), user=dict(session["user"]),
+                        pin=str(10 + secrets.randbelow(90)))
+            return jsonify(code=code, token=room["sender"], pin=room["pin"],
+                           ttl=int(room["expires"] - now) + 1)
+
+        receiver = room and secrets.compare_digest(room["receiver"], token)
+        sender = room and room["sender"] and secrets.compare_digest(room["sender"], token)
+        if not (receiver or sender):
+            return jsonify(closed=True)
+        if action == "cancel":
+            del _quick_rooms[code]
+            return jsonify(closed=True)
+        if action == "status":
+            return jsonify(paired=bool(room["sender"]))
+        if action != "verify" or not receiver or not room["sender"]:
+            return jsonify("Forbidden"), 403
+        if not secrets.compare_digest(room["pin"], pin):
+            room["attempts"] += 1
+            if room["attempts"] >= 3:
+                del _quick_rooms[code]
+                return jsonify(closed=True)
+            return jsonify("Incorrect code"), 400
+        del _quick_rooms[code]
+
+    uid = check_session({"user": room["user"]}, allow_bots=False)
+    if not uid:
+        return jsonify(closed=True)
+    user = User.query.filter_by(id=uid).first()
+    if not user:
+        return jsonify(closed=True)
+    _establish_session(user, quick=True)
+    return jsonify(username=user.username)

@@ -100,30 +100,21 @@ def picnics_overview():
 @app.route("/api/picnic/get", methods=["POST"])
 def get_info_picnic():
     uid = check_session(session, header_authorization=request.headers.get("Authorization"))
-    if not uid:
-        return jsonify("Not Authorized"), 400
 
-    id = request.json.get("id")
-    if id is None:
+    body = request.get_json(silent=True) or {}
+    id = body.get("id")
+    link = body.get("link")
+    if id is None and not link:
         return jsonify("Bad Request"), 400
 
-    picnic = Picnic.query.filter_by(id=id).first()
+    if id is not None:
+        picnic = Picnic.query.filter_by(id=id).first()
+    else:
+        picnic = Picnic.query.filter_by(link=link).first()
     if picnic is None:
         return jsonify("Not Found"), 404
 
     return jsonify(picnic_summary(picnic, uid)), 200
-
-@app.route("/@/<link>")
-def relink(link):
-    uid = check_session(session, header_authorization=request.headers.get("Authorization"))
-    if not uid:
-        return jsonify("Not Authorized"), 400
-
-    picnic = Picnic.query.filter_by(link=link).first()
-    if picnic is None:
-        abort(404)
-
-    return redirect(f"/app/picnics/{picnic.id}"), 200
 
 @app.route("/api/picnic/search", methods=["POST"])
 def search_picnic():
@@ -212,7 +203,10 @@ def edit_picnic():
     admins = request.json.get("admins")
     description = request.json.get("description")
     branch = request.json.get("branch")
-    is_adult = request.json.get("is_adult")
+    is_adult = bool(request.json.get("is_adult"))
+    block_indexing = bool(request.json.get("block_indexing", False))
+    index_posts = bool(request.json.get("index_posts", False))
+    lang = request.json.get("lang")
 
     if id is None or name is None or comments is None or admins is None or len(name) > 30 or branch is None:
         return jsonify("Bad Request"), 400
@@ -220,6 +214,14 @@ def edit_picnic():
     if description:
         if len(description) > 50:
             return jsonify("Too Long"), 400
+
+    if is_adult:
+        block_indexing = True
+        index_posts = False
+    if block_indexing:
+        index_posts = False
+    if index_posts and not lang:
+        return jsonify("Language is required for post indexing"), 400
 
     picnic = Picnic.query.filter_by(id=id).first()
     if picnic is None:
@@ -247,6 +249,9 @@ def edit_picnic():
     picnic.link = link
     data = json.loads(picnic.data)
     data["description"] = description
+    data["block_indexing"] = block_indexing
+    data["index_posts"] = index_posts
+    data["lang"] = lang
 
     was_adult = bool(data.get("is_adult", False))
     if is_adult:
@@ -453,6 +458,16 @@ def join_picnic():
         if chat is not None:
             chat.members = list(picnic.members or [])
             add_branch_to_user(user, chat.id)
+
+    from_post_id = request.json.get("from_post_id")
+    if from_post_id is not None:
+        try:
+            from blueprints.analytics import record_post_event
+            src_post = PMessage.query.filter_by(id=int(from_post_id)).first()
+            if src_post is not None and src_post.picnic == picnic.id:
+                record_post_event(src_post, "subscribe", commit=False)
+        except Exception:
+            pass
 
     db.session.commit()
 
