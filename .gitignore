@@ -11,3 +11,6 @@ CLAUDE.md
 firebase.json
 firebase.json
 firebase.json
+*.apk
+*.sha256
+*.exe

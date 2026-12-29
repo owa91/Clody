@@ -51,8 +51,11 @@ def issue():
     if not user.isadmin:
         return jsonify("Forbidden"), 403
 
+    active_report = Report.query.filter_by(id=report_id).first()
+    if not active_report or active_report.message != message or bool(active_report.is_picnic) != bool(is_picnic):
+        return jsonify("Report unavailable"), 404
     if type == 2:
-        report = Report.query.filter_by(id=report_id).first()
+        report = active_report
         if report is not None:
             db.session.delete(report)
             db.session.commit()
@@ -75,7 +78,7 @@ def issue():
 
         data = load_data(user_to_warn)
         warns = data.get("warns") or []
-        text = request.json.get("message_text")
+        text = request.json.get("message_text") if is_picnic else None
         if not isinstance(text, str) or not text.strip():
             if is_picnic:
                 text = msg_obj.content or ""
@@ -206,7 +209,7 @@ def moderator_keys():
     if not uid:
         return jsonify("Not Authorized"), 400
 
-    admins = User.query.filter_by(isadmin=True).all()
+    admins = User.query.filter_by(isadmin=True, isbot=False).all()
 
     return jsonify({str(a.id): a.public_key for a in admins if a.public_key}), 200
 
@@ -232,25 +235,19 @@ def report_context():
     if reported is None:
         return jsonify("Not Found"), 404
 
-    rows = (
-        BMessage.query.filter_by(branch=reported.branch)
-        .order_by(BMessage.id.desc())
-        .limit(60)
-        .all()
-    )
-    rows.reverse()
+    if report.is_picnic:
+        return jsonify("Not Found"), 404
+    data = json.loads(report.data or "{}")
+    if data.get("branch", reported.branch) != reported.branch:
+        return jsonify("Not Found"), 404
+    keys = (data.get("epoch_keys") or {}).get(str(uid), {})
+    legacy = (data.get("keys") or {}).get(str(uid))
+    if legacy and data.get("epoch"):
+        keys[str(data["epoch"])] = legacy
+    response = jsonify(branch=reported.branch, reported_id=reported.id, keys=keys)
+    response.headers["Cache-Control"] = "no-store"
+    return response, 200
 
-    return jsonify({
-        "branch": reported.branch,
-        "reported_id": reported.id,
-        "messages": [{
-            "id": m.id,
-            "author": m.author,
-            "content": m.content,
-            "created_at": m.created_at,
-            "data": json.loads(m.data) if m.data else {},
-        } for m in rows],
-    }), 200
 
 @app.route("/api/message/report", methods=["POST"])
 def send_report():
@@ -279,18 +276,29 @@ def send_report():
         if message.branch not in json.loads(user.data)["branches"]:
             return jsonify("You aren't in this branch"), 403
 
-        report_data = {}
-        if keys and isinstance(epoch, int):
-            admin_ids = {a.id for a in User.query.filter_by(isadmin=True).all()}
-            report_data["epoch"] = epoch
-            report_data["keys"] = {
-                str(entry["user"]): entry["wrapped_key"]
-                for entry in keys
-                if isinstance(entry, dict)
-                and entry.get("user") in admin_ids
-                and isinstance(entry.get("wrapped_key"), str)
-                and len(entry["wrapped_key"]) <= 4096
-            }
+        branch = db.session.get(Branch, message.branch)
+        if not branch or uid not in branch.members:
+            return jsonify("Forbidden"), 403
+        if not isinstance(keys, list) or len(keys) > 4096:
+            return jsonify("Invalid keys"), 400
+        admin_ids = {a.id for a in User.query.filter_by(isadmin=True, isbot=False).all() if a.public_key}
+        epochs = {r.epoch for r in BranchKey.query.filter_by(branch=branch.id, user=uid).all()}
+        wrapped = {}
+        for entry in keys:
+            if not isinstance(entry, dict):
+                return jsonify("Invalid key"), 400
+            recipient = entry.get("user")
+            version = entry.get("epoch", epoch)
+            sealed = entry.get("wrapped_key")
+            if (type(recipient) is not int or recipient not in admin_ids
+                    or type(version) is not int or version not in epochs):
+                continue
+            if not isinstance(sealed, str) or not 0 < len(sealed) <= 4096 or sealed.count(".") != 1:
+                return jsonify("Invalid wrapped key"), 400
+            wrapped.setdefault(str(recipient), {})[str(version)] = sealed
+        report_data = {"branch": branch.id, "epoch_keys": wrapped}
+        if wrapped:
+            rotate_after_epoch(branch)
 
         report = Report(message=message.id, author=uid, data=json.dumps(report_data))
         db.session.add(report)
@@ -386,9 +394,7 @@ def get_reports():
                 "message": report.message,
                 "is_picnic": False,
                 "branch": message.branch if message else None,
-                "wrapped_key": (report_data.get("keys") or {}).get(str(uid)),
-                "epoch": report_data.get("epoch"),
-                "data": report_data,
+                "has_keys": bool((report_data.get("epoch_keys") or {}).get(str(uid)) or (report_data.get("keys") or {}).get(str(uid))),
             })
 
     for report in preports:

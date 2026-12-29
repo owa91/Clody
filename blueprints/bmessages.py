@@ -121,9 +121,9 @@ def create_message():
     answer_to = request.json.get("answer_to")
     enc = request.json.get("enc")
 
-    limit = 12000 if enc else 5000
+    limit = 5000
 
-    if branch is None or content is None or len(cdn) > 10 or len(content) > limit:
+    if branch is None or not isinstance(content, str) or len(cdn) > 10 or len(content) > limit:
         return jsonify("Bad Request"), 400
 
     user = User.query.filter_by(id=uid).first()
@@ -140,16 +140,11 @@ def create_message():
         "answer_to": answer_to
     }
 
-    if isinstance(enc, dict) and isinstance(enc.get("epoch"), int):
-        data["enc"] = {"v": 1, "epoch": enc["epoch"]}
-
+    plain_text = content
     branch_row = Branch.query.filter_by(id=branch).first()
 
-    if branch_row.owner == 0:
+    if branch_row is None or branch_row.owner == 0 or uid not in (branch_row.members or []):
         return jsonify("Forbidden"), 403
-
-    plain_content = content
-    client_encrypted = isinstance(enc, dict) and isinstance(enc.get("epoch"), int)
 
     if branch_row.picnic is not None:
         picnic = Picnic.query.filter_by(id=branch_row.picnic).first()
@@ -161,8 +156,10 @@ def create_message():
                 muted_until = muted_map.get(uid)
             if (muted_until or 0) > time.time():
                 return jsonify("You are muted"), 403
-    elif isinstance(content, str) and content and "enc" not in data:
-        content, epoch = encrypt_branch_message(branch_row, content)
+    elif enc is not None:
+        return jsonify("Обновите клиент до 4.1.4"), 400
+    elif content:
+        content, epoch = encrypt_submission(branch_row, content, request.json.get("room_key"), uid)
         data["enc"] = {"v": 1, "epoch": epoch}
 
     message = BMessage(content=content, branch=branch, cdn=cdn, created_at=int(time.time()), author=user.id, data=json.dumps(data))
@@ -170,14 +167,8 @@ def create_message():
     db.session.add(message)
     db.session.commit()
 
-    if branch_row.picnic is None and content:
-        spawn_check_message(message.id)
-
     push_title = f"{branch_row.name}, {user.display_name}" if branch_row.name else user.display_name
-    if client_encrypted:
-        push_body = "Вложение" if (cdn and not plain_content) else "Новое сообщение"
-    else:
-        push_body = plain_content or ("Вложение" if cdn else "")
+    push_body = ("Новое сообщение" if content else "Вложение") if branch_row.picnic is None else (content or "Вложение")
 
     bot_members = {
         m.id
@@ -192,7 +183,10 @@ def create_message():
         if member_id != user.id:
             push.send_push(member_id, push_title, push_body, True, branch, user.avatar)
 
-    return jsonify(message_summary(message, viewer_is_bot=bool(user and user.isbot))), 200
+    response = jsonify(message_summary(message, viewer_is_bot=bool(user and user.isbot)))
+    if "enc" in data:
+        spawn_check_message(plain_text, uid, [(message.id, branch, content)])
+    return response, 200
 
 @app.route("/api/bm/mark_read", methods=["POST"])
 def mark_read():
@@ -212,11 +206,13 @@ def mark_read():
     elif message.branch not in (load_data(user).get("branches") or []):
         return jsonify("Forbidden"), 403
 
+    branch = Branch.query.filter_by(id=message.branch).first()
+    if branch is None:
+        return jsonify("Not Found"), 404
     if user.id not in (message.read or []):
         message.read = (message.read or []) + [user.id]
         db.session.commit()
 
-        branch = Branch.query.filter_by(id=message.branch).first()
         for member_id in (branch.members or []):
             socketio.emit("update_bmessage", message_summary(message), to=member_id)
 
@@ -230,11 +226,12 @@ def edit_message():
 
     id = request.json.get("id")
     new_content = request.json.get("new_content")
+    plain_text = new_content
     enc = request.json.get("enc")
 
-    limit = 12000 if enc else 5000
+    limit = 5000
 
-    if id is None or new_content is None or len(new_content) > limit:
+    if id is None or not isinstance(new_content, str) or len(new_content) > limit:
         return jsonify("Bad Request"), 400
 
     message = BMessage.query.filter_by(id=id).first()
@@ -246,11 +243,13 @@ def edit_message():
 
     branch = Branch.query.filter_by(id=message.branch).first()
     data = message_data(message)
-    if branch is not None and branch.picnic is None and branch.owner != 0 and isinstance(new_content, str) and new_content and not (isinstance(enc, dict) and isinstance(enc.get("epoch"), int)):
-        new_content, epoch = encrypt_branch_message(branch, new_content)
+    if not branch or not branch.owner or uid not in branch.members:
+        return jsonify("Forbidden"), 403
+    if branch.picnic is None and enc is not None:
+        return jsonify("Обновите клиент до 4.1.4"), 400
+    if branch.picnic is None and new_content:
+        new_content, epoch = encrypt_submission(branch, new_content, request.json.get("room_key"), uid)
         data["enc"] = {"v": 1, "epoch": epoch}
-    elif isinstance(enc, dict) and isinstance(enc.get("epoch"), int):
-        data["enc"] = {"v": 1, "epoch": enc["epoch"]}
     else:
         data.pop("enc", None)
 
@@ -259,9 +258,6 @@ def edit_message():
     message.data = json.dumps(data)
 
     db.session.commit()
-
-    if branch is not None and branch.picnic is None and new_content:
-        spawn_check_message(message.id)
 
     bot_members = {
         m.id
@@ -275,7 +271,10 @@ def edit_message():
         socketio.emit("update_bmessage", payload, to=member_id)
 
     author_user = User.query.filter_by(id=uid).first()
-    return jsonify(message_summary(message, viewer_is_bot=bool(author_user and author_user.isbot))), 200
+    response = jsonify(message_summary(message, viewer_is_bot=bool(author_user and author_user.isbot)))
+    if "enc" in data:
+        spawn_check_message(plain_text, uid, [(message.id, branch.id, new_content)])
+    return response, 200
 
 @app.route("/api/bm/delete", methods=["POST"])
 def delete_message():

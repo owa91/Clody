@@ -118,14 +118,11 @@ def build_sitemap_file():
 _CLIENT_FILES = {
     "windows": "Clody-Setup-{}.exe",
     "android": "Clody-Setup-{}.apk",
-    "linux": "Clody-{}-x86_64.AppImage",
 }
 _RELEASE = r"[0-9]{1,6}\.[0-9]{1,3}\.[0-9]{1,3}"
 
 
 def _client_version(platform):
-    # VERSION also drives /api/version. During rollout keep serving the last
-    # published build for each platform until its replacement is available.
     current = os.getenv("VERSION", "").strip()
     if not re.fullmatch(_RELEASE, current):
         return None

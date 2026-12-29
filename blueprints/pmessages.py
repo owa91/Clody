@@ -349,14 +349,26 @@ def resend_pm():
 
     from blueprints.bmessages import message_summary as bm_summary
 
+    room_keys = body.get("room_keys") or {}
+    if not isinstance(room_keys, dict):
+        return jsonify("Bad Request"), 400
+    prepared = {}
+    if content:
+        for bench in benches:
+            if bench.picnic is None:
+                prepared[bench.id] = incoming_room_key(bench, room_keys.get(str(bench.id)))
     created_pairs = []
     now_ts = int(time.time())
     for bench in benches:
         mdata = {"post_resend": pm.id}
         msg_content = content
         if bench.picnic is None and isinstance(msg_content, str) and msg_content:
-            enc_content, epoch = encrypt_branch_message(bench, msg_content)
-            msg_content = enc_content
+            key, epoch = prepared[bench.id]
+            db.session.refresh(bench)
+            row = current_server_key(bench)
+            if uid not in bench.members or not row or row.epoch != epoch:
+                return jsonify("Refresh room key"), 409
+            msg_content = aes_encrypt(key, content.encode("utf-8"))
             mdata["enc"] = {"v": 1, "epoch": epoch}
 
         bmsg = BMessage(
@@ -367,11 +379,14 @@ def resend_pm():
             data=json.dumps(mdata),
         )
         db.session.add(bmsg)
-        created_pairs.append((bench, bmsg))
+        created_pairs.append((bench, bmsg, msg_content))
 
     db.session.commit()
 
-    for bench, bmsg in created_pairs:
+    revisions = []
+    for bench, bmsg, ciphertext in created_pairs:
+        if bench.id in prepared:
+            revisions.append((bmsg.id, bench.id, ciphertext))
         bot_members = {
             m.id
             for m in User.query.filter(User.id.in_(bench.members or []), User.isbot == True).all()
@@ -379,13 +394,14 @@ def resend_pm():
         plain_summary = bm_summary(bmsg, viewer_is_bot=True) if bot_members else None
         enc_summary = bm_summary(bmsg)
         push_title = f"{bench.name}, {user.display_name}" if (bench.name and user) else (user.display_name if user else "Clody")
-        push_body = content.strip() or "Пересланный пост"
+        push_body = "Пересланный пост"
         for member_id in (bench.members or []):
             payload = plain_summary if member_id in bot_members else enc_summary
             socketio.emit("new_bmessage", payload, to=member_id)
             if member_id != uid and user:
                 push.send_push(member_id, push_title, push_body, True, bench.id, user.avatar)
 
+    spawn_check_message(content, uid, revisions)
     return jsonify("Success"), 200
 
 def _normalize_translate_lang(lang):

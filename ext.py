@@ -1,7 +1,10 @@
 import time
 import base64
 import hashlib
+import hmac
+from flask import abort, current_app
 import threading
+from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives import serialization
@@ -19,7 +22,7 @@ import random
 import openai as oa
 import push
 
-load_dotenv()
+load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"), encoding="utf-8-sig")
 
 socketio = SocketIO()
 
@@ -233,8 +236,10 @@ violance_types = {
 }
 
 def _server_wrap_key():
-    secret = os.getenv("SECRET_KEY") or "clody-server-key"
-    return hashlib.sha256(secret.encode("utf-8")).digest()
+    secret = current_app.secret_key
+    if not secret:
+        raise RuntimeError("Missing Flask SECRET_KEY")
+    return hashlib.sha256(secret.encode("utf-8") if isinstance(secret, str) else secret).digest()
 
 def aes_encrypt(key_bytes, plaintext_bytes):
     iv = os.urandom(12)
@@ -261,23 +266,58 @@ def seal_for_user(room_key_bytes, recipient_public_b64):
     ).decode("ascii")
     return f"{ephemeral_pub}.{sealed}"
 
-def ensure_server_branch_key(branch):
-    wrap_key = _server_wrap_key()
-    server_rows = BranchKey.query.filter_by(branch=branch.id, user=0).all()
-    if server_rows:
-        latest_row = max(server_rows, key=lambda r: r.epoch)
+def rotate_after_epoch(branch):
+    state = json.loads(branch.data or "{}")
+    latest = db.session.query(db.func.max(BranchKey.epoch)).filter_by(branch=branch.id).scalar()
+    state["retired_epoch"] = latest or 0
+    branch.data = json.dumps(state)
+
+
+def current_server_key(branch):
+    retired = json.loads(branch.data or "{}").get("retired_epoch", 0)
+    return (BranchKey.query.filter_by(branch=branch.id, user=0)
+            .filter(BranchKey.epoch > retired).order_by(BranchKey.epoch.desc()).first())
+
+
+def has_bot(branch):
+    return User.query.filter(User.id.in_(branch.members or []), User.isbot.is_(True)).first() is not None
+
+
+def _open_server_key(row):
+    try:
+        return aes_decrypt(_server_wrap_key(), row.wrapped_key)
+    except InvalidTag:
+        # Never use unauthenticated key material or overwrite historical envelopes.
+        return None
+
+
+def ensure_server_branch_key(branch, *, existing_only=False, requester=None):
+    # Serialize key provisioning on SQLite, including concurrent bot sends.
+    Branch.query.filter_by(id=branch.id).update({Branch.data: Branch.data}, synchronize_session=False)
+    db.session.refresh(branch)
+    if requester is not None and requester not in (branch.members or []):
+        abort(403)
+    latest_row = current_server_key(branch)
+    room_key = _open_server_key(latest_row) if latest_row else None
+    if room_key is not None:
         epoch = latest_row.epoch
-        room_key = aes_decrypt(wrap_key, latest_row.wrapped_key)
     else:
-        all_rows = BranchKey.query.filter_by(branch=branch.id).all()
-        epoch = max((r.epoch for r in all_rows), default=0) + 1
+        if existing_only:
+            return None
+        if latest_row:
+            current_app.logger.warning(
+                "Cannot authenticate stored room key for epoch %s. Starting a new epoch. "
+                "Check that all workers have the same persistent SECRET_KEY.", latest_row.epoch)
+        highest = db.session.query(db.func.max(BranchKey.epoch)).filter_by(branch=branch.id).scalar()
+        retired = json.loads(branch.data or "{}").get("retired_epoch", 0)
+        epoch = max(highest or 0, retired) + 1
         room_key = os.urandom(32)
         db.session.add(
             BranchKey(
                 branch=branch.id,
                 user=0,
                 epoch=epoch,
-                wrapped_key=aes_encrypt(wrap_key, room_key),
+                wrapped_key=aes_encrypt(_server_wrap_key(), room_key),
             )
         )
 
@@ -308,9 +348,33 @@ def ensure_server_branch_key(branch):
 
     return room_key, epoch
 
-def encrypt_branch_message(branch, text):
-    room_key, epoch = ensure_server_branch_key(branch)
-    return aes_encrypt(room_key, text.encode("utf-8")), epoch
+def incoming_room_key(branch, supplied):
+    if has_bot(branch):
+        return ensure_server_branch_key(branch)
+    if not isinstance(supplied, dict) or not isinstance(supplied.get("key"), str):
+        abort(400, description="Room key required")
+    try:
+        key = base64.b64decode(supplied["key"], validate=True)
+    except ValueError:
+        abort(400, description="Invalid key encoding")
+    row = current_server_key(branch)
+    if len(key) != 32 or not row or row.epoch != supplied.get("epoch"):
+        abort(409, description="Refresh room key")
+    expected = _open_server_key(row)
+    if expected is None or not hmac.compare_digest(key, expected):
+        abort(409, description="Refresh room key")
+    return key, row.epoch
+
+
+def encrypt_submission(branch, text, supplied, uid):
+    key, epoch = incoming_room_key(branch, supplied)
+    # Recheck the active epoch before encryption.
+    db.session.refresh(branch)
+    row = current_server_key(branch)
+    if uid not in branch.members or row is None or row.epoch != epoch:
+        abort(409, description="Refresh room key")
+    return aes_encrypt(key, text.encode("utf-8")), epoch
+
 
 def decrypt_branch_message(branch_id, epoch, b64_text):
     if not epoch or not b64_text:
@@ -318,87 +382,89 @@ def decrypt_branch_message(branch_id, epoch, b64_text):
     row = BranchKey.query.filter_by(branch=branch_id, user=0, epoch=epoch).first()
     if row is None:
         return None
-    room_key = aes_decrypt(_server_wrap_key(), row.wrapped_key)
+    room_key = _open_server_key(row)
+    if room_key is None:
+        return None
     return aes_decrypt(room_key, b64_text).decode("utf-8")
 
-def check_message(message_id: int):
-    if _flask_app is None:
-        return None
-    with _flask_app.app_context():
-        message = BMessage.query.filter_by(id=message_id).first()
-        if message is None:
-            return None
+def spawn_check_message(plain_text, author, revisions):
+    """Schedule one check per submission, including multi-branch forwards."""
+    if not revisions or not plain_text.strip():
+        return
+    app = current_app._get_current_object()
 
-        try:
-            msg_data = json.loads(message.data) if message.data else {}
-        except (TypeError, ValueError):
-            msg_data = {}
-
-        plain_text = message.content
-        enc_meta = msg_data.get("enc") if isinstance(msg_data, dict) else None
-        if isinstance(enc_meta, dict) and enc_meta.get("epoch"):
+    def run():
+        with app.app_context():
             try:
-                plain_text = decrypt_branch_message(message.branch, enc_meta.get("epoch"), message.content)
-            except Exception:
-                return None
+                check_message(plain_text, author, revisions)
+            except Exception as exc:
+                db.session.rollback()
+                # Provider errors may contain submitted text. Never log the body.
+                app.logger.error("Background moderation failed (%s)", type(exc).__name__)
 
-        if not isinstance(plain_text, str) or not plain_text.strip():
-            return None
-
-        client = oa.OpenAI(api_key=os.getenv("OPEN_AI_KEY"))
-        response = client.moderations.create(
-            model="omni-moderation-latest",
-            input=plain_text,
-        )
-
-        result = response.results[0]
-        if not result.flagged:
-            return None
-
-        categories_dict = result.categories.model_dump(by_alias=True)
-        triggered = [
-            violance_types[cat]
-            for cat, is_violated in categories_dict.items()
-            if is_violated and cat in violance_types
-        ]
-
-        if not triggered:
-            return None
+    try:
+        threading.Thread(target=run, name="message-moderation", daemon=True).start()
+    except RuntimeError:
+        app.logger.error("Cannot start background moderation")
 
 
-        user_to_warn = User.query.filter_by(id=message.author).first()
-        if user_to_warn is None:
-            return None
+def check_message(plain_text, author, revisions):
+    with oa.OpenAI(api_key=os.environ["OPEN_AI_KEY"], timeout=12, max_retries=1) as client:
+        result = client.moderations.create(
+            model="omni-moderation-latest", input=plain_text,
+        ).results[0]
+    if not result.flagged:
+        return
 
-        data = load_data(user_to_warn)
-        warns = data.get("warns") or []
-        now = int(time.time())
+    categories_dict = result.categories.model_dump(by_alias=True)
+    triggered = [
+        violance_types[cat]
+        for cat, is_violated in categories_dict.items()
+        if is_violated and cat in violance_types
+    ]
 
-        for rule in triggered:
-            warns.append({
-                "message": plain_text[:2000],
-                "rule": rule["message"],
-                "created_at": now,
-                "time_to": None if rule["time"] == -1 else rule["time"] + now
-            })
+    if not triggered:
+        return
 
-        data["warns"] = warns
-        active_count = len(active_warns(data))
-        for rule in triggered:
-            send_message(user_to_warn.id, f"Привет, {user_to_warn.display_name}!\nУ нас грустные новости(\nНаша система выдала вам предупреждение за {rule['message']}. {rule['system']}.\n Это {active_count} из 5. На 5 предупреждении потеряете доступ к аккаунту. Связанное сообщение с этим предупреждением удалено. Вы можете посмотреть ваши предупреждения в Настройки>Общение>Вы и правила\nПредупреждение подлежит к обжалованию. Возможно, это предупреждение выдано временно, посмотрите в центре Вы и правила\nС уважением,\nМодерация Clody")
+    # The ciphertext changes on every edit. Match it in the DELETE itself so
+    # a delayed result cannot remove a newer edit or punish a deleted message.
+    removed = []
+    for message_id, branch_id, ciphertext in revisions:
+        deleted = BMessage.query.filter_by(
+            id=message_id, branch=branch_id, author=author, content=ciphertext,
+        ).delete(synchronize_session=False)
+        if deleted:
+            branch = db.session.get(Branch, branch_id)
+            removed.append((message_id, branch_id, tuple(branch.members or ()) if branch else ()))
+    if not removed:
+        db.session.rollback()
+        return
 
-        user_to_warn.data = json.dumps(data)
+    user_to_warn = db.session.get(User, author)
+    if user_to_warn is None:
+        db.session.rollback()
+        return
 
-        branch = Branch.query.filter_by(id=message.branch).first()
-        deleted_id = message.id
-        branch_id = message.branch
-        db.session.delete(message)
-        db.session.commit()
+    data = load_data(user_to_warn)
+    warns = data.get("warns") or []
+    now = int(time.time())
 
-        if branch is not None:
-            for member_id in (branch.members or []):
-                socketio.emit("delete_bmessage", {"id": deleted_id, "branch": branch_id}, to=member_id)
-        socketio.emit("issued_warn", {"rule": triggered[0]["message"]}, to=user_to_warn.id)
+    for rule in triggered:
+        warns.append({
+            "message": "Сообщение удалено после проверки",
+            "rule": rule["message"],
+            "created_at": now,
+            "time_to": None if rule["time"] == -1 else rule["time"] + now
+        })
 
-def spawn_check_message(message_id: int):
-    threading.Thread(target=check_message, args=(message_id,), daemon=True).start()
+    data["warns"] = warns
+    active_count = len(active_warns(data))
+    user_to_warn.data = json.dumps(data)
+    db.session.commit()
+    for message_id, branch_id, members in removed:
+        for member_id in members:
+            socketio.emit("delete_bmessage", {"id": message_id, "branch_id": branch_id}, to=member_id)
+    for rule in triggered:
+        send_message(user_to_warn.id, f"Привет, {user_to_warn.display_name}!\nУ нас грустные новости(\nНаша система выдала вам предупреждение за {rule['message']}. {rule['system']}.\n Это {active_count} из 5. На 5 предупреждении потеряете доступ к аккаунту. Сообщение удалено. Вы можете посмотреть ваши предупреждения в Настройки>Общение>Вы и правила\nПредупреждение подлежит к обжалованию. Возможно, это предупреждение выдано временно, посмотрите в центре Вы и правила\nС уважением,\nМодерация Clody")
+
+    socketio.emit("issued_warn", {"rule": triggered[0]["message"]}, to=user_to_warn.id)

@@ -7,14 +7,16 @@ import ext
 import ratelimit
 from ext import socketio
 from blueprints import static, login, friends, branches, bmessages, cdn, settings, bcall, adminpanel, picnics, pmessages, comments, gifs, reactions, bots, keys, recovery, polls, conf, support, feed, verification, emoji, oauth, interactions, analytics
-from dotenv import load_dotenv
 import os
 import sys
 import subprocess
 from datetime import timedelta
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-load_dotenv()
+# ext loads the project .env before initializing its API clients.
+secret_key = os.getenv("SECRET_KEY")
+if not secret_key or not secret_key.strip():
+    raise RuntimeError("SECRET_KEY is required. Restore the existing value in the environment or .env.")
 
 DEBUG = False
 
@@ -34,7 +36,7 @@ app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///database.db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)
 
-app.secret_key = os.getenv("SECRET_KEY")
+app.secret_key = secret_key
 app.config.update(
     SESSION_COOKIE_SECURE=True,
     SESSION_COOKIE_HTTPONLY=True,

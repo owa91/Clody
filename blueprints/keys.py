@@ -110,6 +110,27 @@ def public_keys():
 
     return jsonify(out), 200
 
+@app.post("/api/keys/branch/send")
+def prepare_send():
+    uid = check_session(session, allow_bots=False)
+    if not uid:
+        return jsonify("Not Authorized"), 400
+    bid = request.json.get("branch")
+    branch = Branch.query.filter_by(id=bid).first()
+    if not branch or not branch.owner or uid not in (branch.members or []):
+        return jsonify("Forbidden"), 403
+    if branch.picnic is not None or has_bot(branch):
+        return jsonify(None)
+    if not db.session.get(User, uid).public_key:
+        return jsonify("Разблокируйте ключи в настройках"), 409
+
+    _, epoch = ensure_server_branch_key(branch, requester=uid)
+    row = BranchKey.query.filter_by(branch=bid, user=uid, epoch=epoch).first()
+    if not row:
+        return jsonify("Key unavailable"), 409
+    return jsonify(epoch=epoch, wrapped_key=row.wrapped_key)
+
+
 @app.route("/api/keys/branch", methods=["POST"])
 def branch_keys():
     uid = check_session(session, allow_bots=False)
@@ -126,6 +147,14 @@ def branch_keys():
     if uid not in (branch.members or []):
         return jsonify("Forbidden"), 403
 
+    # A recipient may first initialise account keys after a message arrived.
+    # Only the active epoch can be provisioned here, never retired history.
+    if branch.owner and branch.picnic is None:
+        active = current_server_key(branch)
+        if active and not BranchKey.query.filter_by(branch=branch_id, user=uid, epoch=active.epoch).first():
+            recipient = db.session.get(User, uid)
+            if recipient.public_key:
+                ensure_server_branch_key(branch, existing_only=True, requester=uid)
     rows = BranchKey.query.filter_by(branch=branch_id, user=uid).all()
 
     return jsonify({

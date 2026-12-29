@@ -189,6 +189,9 @@ def answer_slash_command(data):
             emit("error", {"cause": "Bench: Not Found"})
             return
 
+        if uid not in bench.members or not User.query.filter_by(id=uid, isbot=True).first():
+            emit("error", {"cause": "Forbidden"})
+            return
         msg_data = {"inter_cs": r["name"]}
         now = int(time.time())
         message = BMessage(

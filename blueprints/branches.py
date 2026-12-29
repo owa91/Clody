@@ -94,7 +94,8 @@ def branches_overview():
         messages = BMessage.query.filter_by(branch=bid).all()
         unread = sum(1 for m in messages if m.author != user.id and user.id not in (m.read or []))
         last_at = max((m.created_at or 0 for m in messages), default=0)
-        result.append({**branch_summary(branch, user.id), "unread": unread, "last_at": last_at})
+        summary = branch_summary(branch, user.id)
+        result.append({**summary, "unread": unread, "last_at": last_at})
 
     return jsonify(result), 200
 
@@ -116,7 +117,8 @@ def create_branch():
     user_friends = user_data.get("friends") or []
 
     for member_id in members:
-        if Bot.query.filter_by(user=member_id).filter is not None and ispm: continue
+        if ispm and User.query.filter_by(id=member_id, isbot=True).first() is not None:
+            continue
 
         if member_id not in user_friends:
             return jsonify("Anybody isn't friend"), 403
@@ -213,6 +215,8 @@ def add_member():
     members = list(branch.members or [])
     if member.id not in members:
         members = members + [member.id]
+    if set(members) != set(branch.members or []):
+        rotate_after_epoch(branch)
     branch.members = members
 
     db.session.commit()
@@ -251,6 +255,8 @@ def kick_member():
         return jsonify("That is not a member"), 404
 
     members = [m for m in branch.members if m != member.id]
+    if set(members) != set(branch.members or []):
+        rotate_after_epoch(branch)
     branch.members = members
 
     member_data = load_data(member)
@@ -294,6 +300,8 @@ def leave_branch():
         return jsonify("This is a picnic's branch"), 400
 
     members = [m for m in (branch.members or []) if m != user.id]
+    if set(members) != set(branch.members or []):
+        rotate_after_epoch(branch)
     branch.members = members
 
     user_data = load_data(user)
