@@ -379,3 +379,42 @@ def is_branch_muted():
 
     entry = b_muted.get(str(id)) or b_muted.get(id) or {"type": 0}
     return jsonify(entry["type"] if isinstance(entry, dict) else 0), 200
+
+@app.route("/api/folders/get")
+def get_folders():
+    uid = check_session(session, allow_bots=False)
+    if not uid:
+        return jsonify("Not Authorized"), 400
+
+    user = User.query.filter_by(id=uid).first()
+    data = load_data(user)
+    folders = data.get("folders", [])
+
+    return jsonify(folders), 200
+
+@app.route("/api/folders/set", methods=["POST"])
+def set_folders():
+    uid = check_session(session, allow_bots=False)
+    if not uid:
+        return jsonify("Not Authorized"), 400
+
+    folders = request.json.get("folders")
+    if folders is None:
+        return jsonify("Bad Request"), 400
+    elif len(folders) > 10:
+        return jsonify("Too much"), 406
+
+    for i, folder in enumerate(folders):
+        if len(folder.get("branches", [])) > 100:
+           return jsonify(f"Folder {i}: Too much"), 406
+        elif len(folder.get("picnics", [])) > 10:
+           return jsonify(f"Folder {i}: Too much"), 406
+
+    user = User.query.filter_by(id=uid).first()
+    data = load_data(user)
+    data["folders"] = folders
+
+    user.data = json.dumps(data)
+    db.session.commit()
+
+    return jsonify("Success")
