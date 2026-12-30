@@ -390,9 +390,16 @@ def disconnect():
 
     data = load_data(user)
 
-    devices_online[user.id].remove(session["user"]["device_id"])
-
+    devices = devices_online.get(user.id)
+    device_id = session["user"].get("device_id")
+    if not devices or device_id not in devices:
+        return
+    devices.remove(device_id)
+    if devices:
+        return
+    devices_online.pop(user.id, None)
     data["online"] = False
+    data["last_online"] = time.time()
 
     user.data = json.dumps(data)
     db.session.commit()

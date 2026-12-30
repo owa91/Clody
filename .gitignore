@@ -14,3 +14,4 @@ firebase.json
 *.apk
 *.sha256
 *.exe
+publish_release.py

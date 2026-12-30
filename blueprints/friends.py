@@ -116,6 +116,7 @@ def get_user():
         "thought": data.get("thought") or "",
         "color": data.get("color") or "",
         "description": data.get("description") or "",
+        "last_online": data.get("last_online") if not data.get("settings", {}).get("deny_show_last_online", False) else None
     }
 
     is_self = need.id == user.id

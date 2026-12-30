@@ -18,3 +18,5 @@ firebase-admin
 pillow
 flask-sitemap
 deep-translator
+urllib3
+certifi

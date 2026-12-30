@@ -1,22 +1,25 @@
 import time
-import threading
 import re
 import os
 import json
 import xml.etree.ElementTree as ET
 from datetime import datetime as dt, timezone
-from flask import Blueprint, send_from_directory, abort, render_template, jsonify, request, session, send_file
+from flask import Blueprint, send_from_directory, abort, render_template, jsonify, request, session, Response
 from bs4 import BeautifulSoup
-import requests
 from db import Picnic, PMessage
-from ext import *
+from ext import check_session
+from urllib.parse import quote, urljoin, urlsplit, urlunsplit
+from io import BytesIO
+from PIL import Image
+import ipaddress
+import socket
+import base64
+import urllib3
+import certifi
 
 app = Blueprint("static", "static", static_folder="static")
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SITEMAP_PATH = os.path.join(BASE_DIR, "sitemap.xml")
-ROBOTS_PATH = os.path.join(BASE_DIR, "robots.txt")
-
 
 def _safe_json(raw):
     if not raw:
@@ -30,89 +33,21 @@ def _safe_json(raw):
         return {}
 
 
-def save_sitemap(filepath: str, urls: list[dict]):
-    urlset = ET.Element(
-        "urlset",
-        {
-            "xmlns": "http://www.sitemaps.org/schemas/sitemap/0.9",
-            "xmlns:news": "http://www.google.com/schemas/sitemap-news/0.9",
-        },
-    )
-
-    for item in urls:
-        url_el = ET.SubElement(urlset, "url")
-        ET.SubElement(url_el, "loc").text = item["loc"]
-
-        if item.get("lastmod"):
-            ET.SubElement(url_el, "lastmod").text = item["lastmod"]
-
-        if item.get("news"):
-            news_data = item["news"]
-            news_el = ET.SubElement(url_el, "news:news")
-
-            pub_el = ET.SubElement(news_el, "news:publication")
-            ET.SubElement(pub_el, "news:name").text = news_data["publication_name"]
-            ET.SubElement(pub_el, "news:language").text = news_data["language"]
-
-            ET.SubElement(news_el, "news:publication_date").text = news_data["publication_date"]
-            ET.SubElement(news_el, "news:title").text = news_data["title"]
-
-    ET.indent(urlset, space="  ")
-    tree = ET.ElementTree(urlset)
-    tree.write(filepath, encoding="utf-8", xml_declaration=True)
-
-
-def build_sitemap_file():
-    now = dt.now()
-    today_iso = now.strftime("%Y-%m-%d")
-
-    data = [
-        {"loc": "https://clody.lol/", "lastmod": today_iso},
-        {"loc": "https://clody.lol/bots_panel", "lastmod": today_iso},
-        {"loc": "https://clody.lol/app/", "lastmod": today_iso},
-    ]
-
-    for picnic in Picnic.query.all():
-        if picnic.id == 6: continue
-
-        p_data = _safe_json(picnic.data)
-        if p_data.get("block_indexing", False) or p_data.get("is_adult", False) or not picnic.link:
+def _public_pages():
+    yield "https://clody.lol/"
+    for picnic in Picnic.query.yield_per(250):
+        data = _safe_json(picnic.data)
+        if (not picnic.link or picnic.id == 6 or data.get("block_indexing")
+                or data.get("is_adult")):
             continue
-
-        data.append(
-            {
-                "loc": f"https://clody.lol/@/{picnic.link}",
-                "lastmod": today_iso,
-            }
-        )
-
-        if p_data.get("index_posts", False):
-            lang = p_data.get("lang") or "ru"
-            posts = (
-                PMessage.query.filter_by(picnic=picnic.id)
-                .order_by(PMessage.id.desc())
-                .limit(200)
-                .all()
-            )
+        canonical = "https://clody.lol/@/" + quote(picnic.link, safe="")
+        yield canonical
+        if data.get("index_posts"):
+            posts = (PMessage.query.filter_by(picnic=picnic.id)
+                     .order_by(PMessage.id.desc()).limit(200))
             for post in posts:
-                raw_text = (post.content or "").strip() if isinstance(post.content, str) else ""
-                if not raw_text:
-                    continue
-                short_title = raw_text[:150] + ("..." if len(raw_text) > 150 else "")
-                pub_iso = dt.fromtimestamp(post.created_at or time.time(), tz=timezone.utc).isoformat()
-                data.append(
-                    {
-                        "loc": f"https://clody.lol/@/{picnic.link}?post={post.id}",
-                        "news": {
-                            "publication_name": f"{picnic.name} - Clody",
-                            "language": lang,
-                            "publication_date": pub_iso,
-                            "title": short_title,
-                        },
-                    }
-                )
-
-    save_sitemap(SITEMAP_PATH, data)
+                if isinstance(post.content, str) and post.content.strip():
+                    yield f"{canonical}?post={post.id}"
 
 
 _CLIENT_FILES = {
@@ -170,49 +105,84 @@ def scan_embeds():
     if not uid:
         return jsonify("Not Authorized"), 400
 
-    target_url = request.args.get("url") or (request.get_json(silent=True) or {}).get("url")
-    if not target_url:
+    payload = request.get_json(silent=True)
+    url = request.args.get("url") or (payload.get("url") if isinstance(payload, dict) else None)
+    if not isinstance(url, str) or not url or len(url) > 2048:
         return jsonify("Bad Request"), 400
-
     try:
-        headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
-        response = requests.get(target_url, headers=headers, timeout=10)
-        response.raise_for_status()
-    except requests.RequestException:
-        return jsonify("The page isn't loaded"), 502
+        final, page = _preview_bytes(url, {"text/html", "application/xhtml+xml"}, 512*1024)
+    except (ValueError, OSError, urllib3.exceptions.HTTPError):
+        return jsonify("Preview unavailable"), 422
+    soup = BeautifulSoup(page, "html.parser")
+    tags = {}
+    for tag in soup.find_all("meta", content=True):
+        name = (tag.get("property") or tag.get("name") or "").lower()
+        tags.setdefault(name, " ".join(tag["content"].split()))
+    title = (tags.get("og:title") or tags.get("twitter:title")
+             or (soup.title.get_text(" ", strip=True) if soup.title else ""))[:160]
+    description = (tags.get("og:description") or tags.get("twitter:description")
+                   or tags.get("description") or "")[:350]
+    image = tags.get("og:image") or tags.get("twitter:image")
+    thumbnail = None
+    if image:
+        try:
+            thumbnail = _thumbnail(urljoin(final, image))
+        except (ValueError, OSError, urllib3.exceptions.HTTPError, Image.DecompressionBombError, SyntaxError):
+            pass
+    return jsonify(url=url, title=title, description=description, image=thumbnail,
+                   found=bool(title or description or thumbnail), embeds=[])
 
-    soup = BeautifulSoup(response.text, "html.parser")
-    results = []
 
-    for tag in soup.find_all(["iframe", "embed", "object"]):
-        results.append(
-            {
-                "type": tag.name,
-                "src": tag.get("src") or tag.get("data"),
-                "html": str(tag),
-            }
-        )
+def _preview_bytes(url, allowed, limit):
+    for _ in range(4):
+        parts = urlsplit(url)
+        secure = parts.scheme == "https"
+        port = 443 if secure else 80
+        if (parts.scheme not in ("http", "https") or not parts.hostname or parts.username is not None
+                or parts.port not in (None, port) or len(url)>4096):
+            raise ValueError("Invalid URL")
+        host = parts.hostname.encode("idna").decode("ascii")
+        if not re.fullmatch(r"[a-zA-Z0-9.-]+", host):
+            raise ValueError("Invalid host")
+        records = socket.getaddrinfo(host, port, socket.AF_INET, socket.SOCK_STREAM)
+        address = ipaddress.ip_address(records[0][4][0])
+        if not address.is_global or address.is_multicast:
+            raise ValueError("Private destination")
+        if secure:
+            pool = urllib3.HTTPSConnectionPool(str(address), port, server_hostname=host,
+                                               assert_hostname=host, cert_reqs="CERT_REQUIRED",
+                                               ca_certs=certifi.where())
+        else:
+            pool = urllib3.HTTPConnectionPool(str(address), port)
+        try:
+            path = urlunsplit(("", "", parts.path or "/", parts.query, ""))
+            response = pool.urlopen("GET", path, headers={"Host": host, "Accept-Encoding": "identity",
+                                    "User-Agent": "ClodyLinkPreview/1.0"}, redirect=False, retries=False,
+                                    timeout=urllib3.Timeout(connect=2, read=3), preload_content=False)
+            try:
+                if response.status in (301,302,303,307,308) and response.headers.get("Location"):
+                    url = urljoin(url, response.headers["Location"])
+                    continue
+                mime = response.headers.get("Content-Type","").split(";")[0].lower().strip()
+                if response.status != 200 or mime not in allowed or response.headers.get("Content-Encoding","identity") != "identity":
+                    raise ValueError("Invalid preview")
+                return url, response.read(limit, decode_content=False)
+            finally:
+                response.close()
+        finally:
+            pool.close()
+    raise ValueError("Redirect limit")
 
-    for blockquote in soup.find_all("blockquote", class_=["twitter-tweet", "instagram-media"]):
-        results.append({"type": "social-widget", "src": None, "html": str(blockquote)})
 
-    for script in soup.find_all("script", attrs={"data-telegram-post": True}):
-        results.append(
-            {
-                "type": "telegram-post",
-                "src": script.get("data-telegram-post"),
-                "html": str(script),
-            }
-        )
-
-    return jsonify(
-        {
-            "url": target_url,
-            "found": len(results) > 0,
-            "count": len(results),
-            "embeds": results,
-        }
-    )
+def _thumbnail(url):
+    _, raw = _preview_bytes(url, {"image/jpeg","image/png","image/webp","image/gif"}, 2*1024*1024)
+    with Image.open(BytesIO(raw), formats=["JPEG","PNG","WEBP","GIF"]) as image:
+        if image.width * image.height > 8000000:
+            return None
+        image.thumbnail((640,360))
+        out = BytesIO()
+        image.convert("RGB").save(out, "JPEG", quality=78)
+        return "data:image/jpeg;base64," + base64.b64encode(out.getvalue()).decode("ascii")
 
 
 @app.route("/app/Clody-Setup-<artifact>")
@@ -234,36 +204,33 @@ def spa(path):
 
 @app.route("/robots.txt")
 def robotstxt():
-    return send_file(ROBOTS_PATH, mimetype="text/plain")
+    rules = ("User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\n"
+             "Disallow: /search/\nSitemap: https://clody.lol/sitemap.xml\n")
+    return Response(rules, mimetype="text/plain")
 
 
 @app.route("/sitemap.xml")
 def sitemap_xml():
-    if not os.path.isfile(SITEMAP_PATH):
-        try:
-            build_sitemap_file()
-        except Exception:
-            pass
-    if not os.path.isfile(SITEMAP_PATH):
+    pages = list(_public_pages())
+    size = 10000
+    count = (len(pages) + size - 1) // size
+    part = request.args.get("part", type=int)
+    if part is not None and not 1 <= part <= count:
         abort(404)
-    return send_file(SITEMAP_PATH, mimetype="application/xml")
-
-
-@app.record_once
-def st_app(state):
-    flask_app = state.app
-
-    def building_xml():
-        while True:
-            try:
-                with flask_app.app_context():
-                    build_sitemap_file()
-            except Exception as e:
-                print(f"[sitemap] build failed: {e}")
-            time.sleep(60 * 60)
-
-    thread = threading.Thread(target=building_xml, daemon=True)
-    thread.start()
+    index = count > 1 and part is None
+    root = ET.Element("sitemapindex" if index else "urlset",
+                      xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
+    offset = ((part or 1) - 1) * size
+    urls = ([f"https://clody.lol/sitemap.xml?part={i+1}" for i in range(count)]
+            if index else pages[offset:offset+size])
+    for url in urls:
+        entry = ET.SubElement(root, "sitemap" if index else "url")
+        ET.SubElement(entry, "loc").text = url
+    response = Response(ET.tostring(root, encoding="utf-8", xml_declaration=True), mimetype="application/xml")
+    response.cache_control.public = True
+    response.cache_control.max_age = 300
+    response.add_etag()
+    return response.make_conditional(request)
 
 
 def _first_image_url(picnic_id, cdn_list):
@@ -299,13 +266,15 @@ def relink(link):
     focus_post_title = None
 
     if focus_post_id is not None and not is_adult:
+        allow_indexing = allow_indexing and index_posts
         pm = PMessage.query.filter_by(id=focus_post_id, picnic=picnic.id).first()
-        if pm is not None:
-            raw_text = (pm.content or "").strip() if isinstance(pm.content, str) else ""
-            focus_post = pm
-            focus_post_title = (raw_text[:110] + ("…" if len(raw_text) > 110 else "")) if raw_text else f"{picnic.name} — пост #{pm.id}"
-            focus_post_image = _first_image_url(picnic.id, pm.cdn)
-            focus_post_iso = dt.fromtimestamp(pm.created_at or time.time(), tz=timezone.utc).isoformat()
+        if pm is None:
+            abort(404)
+        raw_text = (pm.content or "").strip() if isinstance(pm.content, str) else ""
+        focus_post = pm
+        focus_post_title = (raw_text[:110] + ("…" if len(raw_text) > 110 else "")) if raw_text else f"{picnic.name} — пост #{pm.id}"
+        focus_post_image = _first_image_url(picnic.id, pm.cdn)
+        focus_post_iso = dt.fromtimestamp(pm.created_at or time.time(), tz=timezone.utc).isoformat()
 
     initial_posts = []
     if not is_adult:
@@ -329,9 +298,9 @@ def relink(link):
 
     avatar_url = f"https://clody.lol/cdn/avatar/{picnic.avatar}" if picnic.avatar else "https://clody.lol/favicon.ico"
     canonical_url = (
-        f"https://clody.lol/@/{picnic.link}?post={focus_post.id}"
+        f"https://clody.lol/@/{quote(picnic.link, safe='')}?post={focus_post.id}"
         if focus_post is not None
-        else f"https://clody.lol/@/{picnic.link}"
+        else f"https://clody.lol/@/{quote(picnic.link, safe='')}"
     )
 
     if focus_post is not None:

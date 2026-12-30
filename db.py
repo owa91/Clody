@@ -144,6 +144,27 @@ class EmojiPack(db.Model):
     using = db.Column(db.Integer, nullable=False, default=0)
     emojies = db.Column(db.String(), nullable=False, default="[]")
 
+class Chat(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(), nullable=True)
+    link = db.Column(db.String(), nullable=True)
+    data = db.Column(db.String(), nullable=False, default="{}")
+    owner = db.Column(db.Integer(), nullable=False)
+    picnic = db.Column(db.Integer(), nullable=True)
+    members = db.Column(db.PickleType(), nullable=False, default=list)
+    admin = db.Column(db.PickleType(), nullable=False, default=list)
+
+class CMessage(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    chat = db.Column(db.Integer(), nullable=False)
+    theme = db.Column(db.String(), nullable=False)
+    cdn = db.Column(db.PickleType(), nullable=False, default=list)
+    content = db.Column(db.PickleType(), nullable=False, default=str)
+    data = db.Column(db.String(), nullable=False, default="{}")
+    created_at = db.Column(db.Integer(), nullable=False)
+    edited = db.Column(db.Boolean(), nullable=False, default=False)
+    author = db.Column(db.Integer(), nullable=False)
+
 def reset_online_status():
     changed = False
     for user in User.query.all():

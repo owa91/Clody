@@ -1,4 +1,3 @@
-"""Copy a matched Windows + Android release into Flask static before changing VERSION."""
 import argparse
 import hashlib
 import json

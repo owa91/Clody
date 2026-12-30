@@ -147,17 +147,9 @@ def create_message():
         return jsonify("Forbidden"), 403
 
     if branch_row.picnic is not None:
-        picnic = Picnic.query.filter_by(id=branch_row.picnic).first()
-        if picnic is not None:
-            picnic_data = json.loads(picnic.data)
-            muted_map = picnic_data.get("muted") or {}
-            muted_until = muted_map.get(str(uid))
-            if muted_until is None:
-                muted_until = muted_map.get(uid)
-            if (muted_until or 0) > time.time():
-                return jsonify("You are muted"), 403
+        return jsonify("Forbidden"), 403
     elif enc is not None:
-        return jsonify("Обновите клиент до 4.1.4"), 400
+        return jsonify("Update client"), 400
     elif content:
         content, epoch = encrypt_submission(branch_row, content, request.json.get("room_key"), uid)
         data["enc"] = {"v": 1, "epoch": epoch}
